@@ -4,7 +4,7 @@
   const R = window.Jarvis;
   if (!R || typeof document === 'undefined') return;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ACC = '#c1acff', HOT = '#fff6ed', MID = '#9482e9', DEEP = '#52488a', EDGE = 'rgba(3,39,34,0.6)';
+  const ACC = '#ffd49c', HOT = '#fff6ed', MID = '#d9927f', DEEP = '#6d567d', EDGE = 'rgba(20,27,45,0.6)';
   const GLASS = 'rgba(23,22,40,0.94)', TEXT = '#fcf8ff', DIM = '#b9b5d0', CORAL = '#ff8a7a', NOTE = '#e9a196';
   const MONO = '"Martian Mono", "Jarvis Arabic", ui-monospace, monospace';
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

@@ -1,11 +1,11 @@
 {
   "name": "jarvis-sidekick",
-  "description": "The Jarvis agent: a Node sidecar for the Jarvis desktop app (based on Roamies)",
+  "description": "Desktop agent for Jarvis Study Desk",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/EricTechPro/jarvis.git",
+    "url": "https://github.com/DhanishRam/Jarvis-Study-Desk.git",
     "directory": "showcase/tauri/sidecar"
   },
   "type": "module",

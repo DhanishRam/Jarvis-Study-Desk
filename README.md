@@ -1,16 +1,33 @@
 # Jarvis Study Desk
 
-Jarvis Study Desk is a desktop assistant for students, based on
-[EricTechPro/Jarvis](https://github.com/EricTechPro/jarvis). Use it to organise
-course materials, bring in a weekly timetable, and get a check-in after
-the time you set for a task.
+Open your weekly timetable from the menu bar, jump from a class to its notes,
+and ask Jarvis to check in when you finish studying.
 
-| Feature | What you can do |
-| --- | --- |
-| Library | Create subjects, write notes, add slides or readings, and find files by name. |
-| Timetable | Import a CSV or timetable picture, review the rows, and ask about your classes. |
-| Task check-ins | Set a time for one or more tasks and tell Jarvis which ones you finished. |
-| Desktop assistant | Use Jarvis for chat, voice, or screen assistance with a supported provider and the relevant permissions. |
+![Study Desk preview with a class schedule, check-ins and a suggested study window](docs/planner.png)
+
+## Plan a study session
+
+1. Open **Planner** and select a day in the current week. A dot under a date
+   means you have classes. Pick **Add timetable** to [import your schedule](#import-a-timetable).
+2. Select a class to open the matching **Library** subject. If it doesn't
+   exist yet, review the suggested name and choose **Create**.
+3. Pick **Plan check-in** to use the end of a suggested 25-minute study
+   window. The planner looks for the first gap in your classes between
+   08:00 and 22:00 local time. It doesn't check other calendars.
+4. Enter your tasks, check the time and choose **Schedule check-in**.
+   Keep the desktop app running. Select a check-in twice to mark it done.
+
+Use **Ask Jarvis** from any page to ask about the next class or work through
+a concept. **Assistant** has recent activity and screen tools.
+This edition builds on [Jarvis](https://github.com/EricTechPro/jarvis).
+See [credits and license](#credits-and-license) for the project history.
+
+### Preview without installing
+
+After downloading the source, open `showcase/panel/index.html` in a browser.
+The preview shows sample classes and lets you try CSV imports and check-ins.
+Changes disappear on reload. File access, notifications, image transcription
+and AI conversations require the desktop app.
 
 ## Install on a Mac
 
@@ -65,10 +82,8 @@ No desktop installer has been published for Study Desk yet. You can build this e
 
 6. When the build finishes, use the bundle path printed by Tauri. Open the
    `.dmg` or copy `Jarvis.app` to **Applications**, then open Jarvis.
-   Use the source from this repository when building Study Desk. The
-   original project's one-line installer downloads the upstream edition
-   by default. After a compatible Study Desk release is published, the included
-   scripts can target this repository by setting `JARVIS_REPO`.
+   The included installer scripts target this repository. They require a
+   compatible published release.
 
 ## First launch
 
@@ -102,7 +117,7 @@ No desktop installer has been published for Study Desk yet. You can build this e
 
 ## Import a timetable
 
-1. Open **Study desk → Import or edit timetable**.
+1. Open **Planner → Import or edit timetable**.
 2. Select a CSV file or try the [sample timetable](docs/timetable.csv).
    Use one class per row with columns `Day,Start,End,Course,Room`.
 
@@ -120,7 +135,7 @@ No desktop installer has been published for Study Desk yet. You can build this e
 
 ## Schedule a task check-in
 
-1. In **Study desk → Task check-in**, type one task per line.
+1. Choose **Planner → + Add** and type one task per line.
 2. Pick the date and time you want Jarvis to check in, then choose
    **Schedule check-in**. Keep Jarvis running.
 3. When the check-in appears, name what you finished or tick those tasks
@@ -147,99 +162,36 @@ timetable entries can be included in Jarvis chat context. See [Privacy](PRIVACY.
 | Library files were renamed or moved in Finder | Open the subject again or select **Refresh**. |
 | A build fails | Open a GitHub issue with your macOS version, processor, release tag or commit, and the first relevant error. Remove keys and personal file details. |
 
-## Original Jarvis reference
+## Assistant settings
 
-### How it works
+- **Model** connects your preferred AI provider or local server.
+- **Shortcuts** shows your current keys for speaking, typing and screen questions.
+- **General** controls file edits, commands, and other permissions.
+- **Second brain** connects a notes workspace. This is separate from your
+  course library. Choose an existing workspace or create a new one during setup.
 
-```md
-# how-it-works.md
+Example configurations for `~/Jarvis/Data/settings.json` are available for
+[Classic](docs/settings.classic.example.json) and [Live](docs/settings.live.example.json).
+Enter provider credentials through the desktop app.
 
-1. Hold ⌃ + ⌥ and talk
-2. Jarvis reads your notes
-3. It answers out loud
-4. It points, draws or clicks
-```
+## Project layout
 
-The animations below show the original Jarvis interface.
+| Location | Responsibility |
+| --- | --- |
+| `showcase/panel/planner.js` | Timetable validation, local dates and study windows shared with the agent |
+| `showcase/panel/study.js` and `library.js` | Planner interactions, file browsing and subject notes |
+| `showcase/jarvis/` and `showcase/onboarding/` | Desktop assistant, shared theme and setup guide |
+| `showcase/tauri/sidecar/` | Node agent, model integrations, storage and tests |
+| `showcase/tauri/src-tauri/` | Native windows, platform helpers and file dialogs |
 
-<p align="center"><img src="docs/art/jarvis-shows-you-how.gif" width="49%" alt="Jarvis rings the button to click"> <img src="docs/art/jarvis-explains.gif" width="49%" alt="Jarvis sketches an answer on screen"></p>
-
-### Second brain
-
-Your notes folder is the memory.
-
-```
-your-notes/
-├── AGENTS.md
-├── _context/
-│   └── index.md
-├── _raw/
-├── _research/
-├── projects/
-│   └── index.md
-└── .agents/
-```
-
-```md
-# AGENTS.md
-
-- Read _context first
-- Cite _raw, never edit it
-- Put outputs in _research
-```
-
-- Every chat starts with your `AGENTS.md`
-
-### Shortcuts
-
-```md
-# shortcuts.md
-
-talk       ⌃ + ⌥        Ctrl + Alt
-highlight  ⌃ + ⌘        (Mac: hold and circle)
-type       ⌥ + ⌘        Ctrl + Shift
-show       ⌃ + ⌥ + S    Ctrl + Shift + S
-```
-
-### Models
-
-```md
-# models.md
-
-- Gemini    free key, AI Studio
-- Claude    subscription
-- ChatGPT   subscription
-- Local     Ollama, LM Studio
-```
-
-- Free Gemini key: [AI Studio](https://aistudio.google.com/apikey)
-- Local models need vision, tool calls, **32k+ context**
-
-### Safety
-
-Risky things start off. Defaults:
-
-```jsonc
-// Change them in the panel. Fixed rules can't be turned off.
-{
-  "allowActions": false, // file edits, commands, app control
-  "skipAllow":    false, // risky steps ask you first
-  "rawReadOnly":  true,  // fixed: _raw is never written
-  "telemetry":    false  // fixed: nothing goes to the developer
-}
-```
-
-- Data goes only to the model you pick ([PRIVACY.md](PRIVACY.md))
-
-### Settings
-
-- Starters to copy into `~/Jarvis/Data/settings.json` (keys stay in the keychain): [Classic](docs/settings.classic.example.json), [Live](docs/settings.live.example.json)
+See [Contributing](CONTRIBUTING.md) for build and test commands.
 
 ## Credits and license
 
 This project is based on [EricTechPro/Jarvis](https://github.com/EricTechPro/jarvis).
-Study Desk adds the redesigned interface, timetable import, timed task
-check-ins, and subject library. See [LICENSE](LICENSE),
+Study Desk adds timetable import, timed task check-ins and a subject library.
+The 2026-12-25 revision adds a weekly planner, study window suggestions, links
+between classes and subjects, and a new interface for setup, the tray and desktop prompts. See [LICENSE](LICENSE),
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 - Based on [Roamies](https://github.com/KenKaiii/Roamies) by Ken Kai
@@ -248,6 +200,9 @@ check-ins, and subject library. See [LICENSE](LICENSE),
 - License: [AGPL-3.0](LICENSE). Share source if you ship changes
 - Other licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/EricTechPro/jarvis/issues)</sub>
+<sub>Art by Ken Kai. Not affiliated with Marvel, Disney or Valve. [Takedown request](https://github.com/DhanishRam/Jarvis-Study-Desk/issues)</sub>
 
-<p align="center"><sub>Made by Eric Tech</sub></p>
+The original Jarvis edition was made by Eric Tech. The upstream conference
+[slides](https://github.com/DhanishRam/Jarvis-Study-Desk/tree/main/slides)
+and [demo artwork](https://github.com/DhanishRam/Jarvis-Study-Desk/tree/main/docs/art)
+remain in the repository for reference.

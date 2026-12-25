@@ -1,8 +1,8 @@
 # Privacy
 
-Effective date: 10 November 2026
+Effective date: 25 December 2026
 
-Jarvis is an open-source desktop app, a modified version of Roamies by Ken Kai. This page says, in plain words, what
+Jarvis Study Desk builds on Jarvis by Eric Tech and Roamies by Ken Kai. This page says, in plain words, what
 data Jarvis handles and where it goes.
 
 ## The short version
@@ -19,7 +19,11 @@ key) receives:
 - your messages and the conversation so far
 - a "live state" block: the date and time, your time zone, the name or title of the app and window in front,
   and the facts and commitments Jarvis has saved in memory
+- saved weekly classes, including times and rooms, and the suggested study window when available
+- a timetable image only when you select **Read picture with model** for image transcription
 - screenshots or window text, when Jarvis looks at your screen to answer
+
+The timetable editor parses CSV locally. Saving it writes `weekly-classes.json` in the Jarvis data folder. The subject library copies files and notes to `~/Jarvis/Library`. Adding materials there does not send them to a model. If you ask the assistant to read a file, its contents can enter the conversation.
 
 **Fish Audio** or **Google** (Gemini), whichever you pick as the voice, receives the text of each reply to speak it, only if spoken replies are on. It uses your own key for that service (for Gemini, the Gemini key you added for the AI is used unless you save a separate one for the voice).
 
@@ -117,4 +121,4 @@ Changes to this notice are made in this file on GitHub, so its history shows wha
 
 ## Questions
 
-[Open an issue](https://github.com/EricTechPro/jarvis/issues).
+[Open an issue](https://github.com/DhanishRam/Jarvis-Study-Desk/issues).

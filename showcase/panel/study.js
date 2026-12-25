@@ -1,59 +1,38 @@
 'use strict';
 
-function parseWeek(text) {
-  const names = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-  const days = names.map(name => name.slice(0,3));
-  const rows = [];
-  const time = value => {
-    const match = /^(\d{1,2}):([0-5]\d)\s*(am|pm)?$/i.exec(value);
-    if (!match) return '';
-    let hour = Number(match[1]);
-    if (match[3]) {
-      if (hour < 1 || hour > 12) return '';
-      hour = hour % 12 + (/pm/i.test(match[3]) ? 12 : 0);
-    }
-    return hour < 24 ? String(hour).padStart(2, '0') + ':' + match[2] : '';
-  };
-  for (const [index, line] of text.split(/\r?\n/).entries()) {
-    if (!line.trim()) continue;
-    const fields = [];
-    let quoted = false, word = '';
-    for (let i = 0; i < line.length; i++) {
-      if (line[i] === '"') {
-        if (quoted && line[i+1] === '"') { word += '"'; i++; }
-        else quoted = !quoted;
-      } else if (!quoted && line[i] === ',') {
-        fields.push(word.trim());
-        word = '';
-      } else word += line[i];
-    }
-    fields.push(word.trim());
-    if (!rows.length && /^day$/i.test(fields[0])) continue;
-    const [day, from, to, course, room = ''] = fields;
-    const weekday = days.find((short, i) =>
-      [short.toLowerCase(), names[i].toLowerCase()].includes(day.toLowerCase()));
-    const start = time(from), end = time(to);
-    if (quoted || fields.length > 5 || !course || !weekday || !start || !end || end <= start || course.length > 90 || room.length > 50)
-      throw Error('Check row ' + (index + 1) + '. Use day, start, end, course, room. Put commas inside quotes.');
-    rows.push([weekday, start, end, course, room]);
-  }
-  if (!rows.length || rows.length > 100) throw Error('Enter 1–100 classes.');
-  return rows.sort((a,b) => days.indexOf(a[0]) - days.indexOf(b[0]) || a[1].localeCompare(b[1]));
-}
-
-function studyPage(send) {
+function studyPage(send, { openList, openCourse, complete }) {
+  const { dateKey, weekday, currentWeek, clock, parseWeek, toCSV, agenda, studyWindow } = StudyPlan;
   const page = document.createElement('div');
-  page.className = 'study';
+  page.className = 'study planner';
   page.innerHTML = `
-    <div class="studyBanner"><h2>Study desk</h2><p></p></div>
-    <div class="agenda"></div>
-    <form><h3>Task check-in</h3>
-      <label>One task per line<textarea required rows="2" maxlength="2000" placeholder="Finish the simulator&#10;Review lab notes"></textarea></label>
+    <header class="horizon">
+      <h2></h2><p></p>
+      <button type="button" class="editWeek">Edit timetable</button>
+    </header>
+    <div class="week" role="group" aria-label="This week"></div>
+    <section class="schedule">
+      <div class="lectures">
+        <header><h3>Classes</h3><span class="dayLabel"></span></header>
+        <div class="agenda"></div>
+      </div>
+      <div class="checkins">
+        <header><h3>Check-ins</h3><button class="addTask">+ Add</button></header>
+        <div class="tasks"></div>
+        <button class="allTasks">Show task list ↗</button>
+      </div>
+    </section>
+    <button class="gap" hidden>
+      <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 13V8m-3-6h6m2 5 3-3"/></svg>
+      <span><strong>Study window</strong><small></small></span>
+      <b>Plan check-in</b>
+    </button>
+    <form hidden><header><h3>Task check-in</h3><button type="button" class="closeForm">Close</button></header>
+      <label>One task per line<textarea required rows="2" maxlength="4020" placeholder="Finish the simulator&#10;Review lab notes"></textarea></label>
       <label>Ask me when<input type="datetime-local" required></label>
       <button class="px btn primary">Schedule check-in</button>
     </form>
     <details><summary>Import or edit timetable</summary>
-      <p>CSV is parsed locally. Reading a picture sends it to your selected vision model. Saved classes are shared with your chat model as context.</p>
+      <p>CSV stays on this device during import. Reading a picture sends it to your vision model. Jarvis includes saved classes in chat context.</p>
       <input type="file" aria-label="Timetable file" accept=".csv,image/png,image/jpeg,image/webp">
       <img hidden alt="Timetable preview">
       <button hidden class="px btn ghost" id="scan">Read picture with model</button>
@@ -63,11 +42,121 @@ function studyPage(send) {
       <button class="px btn ghost" id="resetWeek">Discard edits</button>
     </details>
     <output role="status"></output>`;
+
   const find = selector => page.querySelector(selector);
   const editor = find('details textarea'), status = find('output'), image = find('img');
   const scan = find('#scan'), save = find('#saveWeek'), form = find('form');
+  const when = find('form input'), tasks = find('form textarea');
   let saved = '', dirty = false, revision = 0;
+  let rows = [], reminders = [], selected, lastToday = '', gap, drawn;
   const report = text => { status.textContent = text; };
+
+  function part(tag, text, className = '') {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    node.className = className;
+    return node;
+  }
+
+  const days = StudyPlan.days.map((day, index) => {
+    const button = part('button', '');
+    button.append(part('span', day), part('strong', ''), part('i', ''));
+    button.onclick = () => {
+      selected = currentWeek(new Date())[index];
+      draw();
+    };
+    find('.week').append(button);
+    return button;
+  });
+
+  function draw() {
+    const now = new Date(), today = dateKey(now);
+    if (today !== lastToday) selected = now;
+    lastToday = today;
+    const key = dateKey(selected);
+    // Frequent model status updates shouldn't disturb keyboard focus or confirmation.
+    const signature = JSON.stringify([rows, reminders, key, today, clock(now)]);
+    if (signature === drawn) return;
+    drawn = signature;
+    currentWeek(now).forEach((date, index) => {
+      const button = days[index];
+      const count = rows.filter(row => row[0] === weekday(date)).length;
+      button.querySelector('strong').textContent = date.getDate();
+      button.classList.toggle('hasClass', count > 0);
+      button.setAttribute('aria-pressed', String(dateKey(date) === key));
+      button.setAttribute('aria-current', dateKey(date) === today ? 'date' : 'false');
+      button.setAttribute('aria-label', date.toLocaleDateString('en-US', { dateStyle: 'full' }) + ', ' + count + (count === 1 ? ' class' : ' classes'));
+    });
+
+    const plan = agenda(rows, reminders, selected, now);
+    const { classes, due, time } = plan;
+    find('h2').textContent = selected.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    const label = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    find('.horizon p').textContent = label(classes.length, 'class', 'classes') + '  ·  ' + label(due.length, 'check-in', 'check-ins');
+    find('.editWeek').textContent = rows.length ? 'Edit timetable' : 'Add timetable';
+    find('.dayLabel').textContent = key === today ? 'Today' : weekday(selected);
+    const lessons = classes.map(([, start, end, name, room]) => {
+      const item = part('button', '', 'lesson');
+      item.title = 'Open ' + name + ' in Library';
+      item.onclick = () => openCourse(name);
+      const live = start <= time && time < end;
+      item.append(part('strong', name), part('span', start + ' – ' + end + (room ? '  ·  ' + room : '')));
+      if (live) item.append(part('b', 'Now'));
+      if (end <= time) item.classList.add('past');
+      return item;
+    });
+    const items = due.map(task => {
+      const item = part('button', '', 'task');
+      item.setAttribute('aria-label', 'Mark done: ' + task.text);
+      item.title = 'Mark done';
+      const confirm = part('b', 'Confirm');
+      confirm.hidden = true;
+      item.onclick = () => {
+        if (confirm.hidden) {
+          confirm.hidden = false;
+          item.setAttribute('aria-label', 'Confirm completion: ' + task.text);
+        } else {
+          item.disabled = true;
+          complete(task.id);
+          setTimeout(() => { if (item.isConnected) item.disabled = false; }, 3000);
+        }
+      };
+      item.onblur = () => {
+        confirm.hidden = true;
+        item.setAttribute('aria-label', 'Mark done: ' + task.text);
+      };
+      item.append(confirm);
+      const late = task.due < now.getTime();
+      item.append(part('strong', task.text), part('span', clock(new Date(task.due)) + (late ? ' · Overdue' : ''), late ? 'late' : ''));
+      return item;
+    });
+    find('.agenda').replaceChildren(...(lessons.length ? lessons : [part('p', rows.length ? 'No classes on this day.' : 'Add your timetable to see classes here.')]));
+    find('.tasks').replaceChildren(...(items.length ? items : [part('p', 'No check-ins scheduled.')]));
+    gap = studyWindow(plan);
+    find('.gap').hidden = !gap;
+    if (gap) find('.gap small').textContent = gap.start + ' – ' + gap.end + ' · 25 min free of classes';
+  }
+
+  function openForm(end) {
+    report('');
+    form.hidden = false;
+    if (end) when.value = dateKey(selected) + 'T' + end;
+    else if (dateKey(selected) >= dateKey(new Date()) && !when.value.startsWith(dateKey(selected))) {
+      when.value = dateKey(selected) === dateKey(new Date()) ? '' : dateKey(selected) + 'T09:00';
+    }
+    tasks.focus();
+    form.scrollIntoView({ block: 'nearest' });
+  }
+
+  find('.addTask').onclick = () => openForm();
+  find('.gap').onclick = () => openForm(gap.end);
+  find('.closeForm').onclick = () => { form.hidden = true; find('.addTask').focus(); };
+  find('.allTasks').onclick = openList;
+  find('.editWeek').onclick = () => {
+    find('details').open = true;
+    editor.focus();
+    find('details').scrollIntoView({ block: 'nearest' });
+  };
   editor.oninput = () => { dirty = true; revision++; };
   find('#resetWeek').onclick = () => { revision++; dirty = false; editor.value = saved; report(''); };
   find('[type=file]').onchange = async event => {
@@ -133,27 +222,28 @@ function studyPage(send) {
     }
     if (m.action === 'week') {
       save.disabled = false;
-      if (m.ok && revision === m.revision) dirty = false;
+      if (m.ok && revision === m.revision) { dirty = false; find('details').open = false; find('.editWeek').focus(); }
     }
     if (m.action === 'tasks') {
       for (const field of form.elements) field.disabled = false;
-      if (m.ok) form.reset();
+      if (m.ok) {
+        const scheduled = new Date(when.value);
+        if (currentWeek(new Date()).some(date => dateKey(date) === dateKey(scheduled))) selected = scheduled;
+        form.reset();
+        form.hidden = true;
+        find('.addTask').focus();
+      }
       else if (m.remaining) find('form textarea').value = m.remaining.join('\n');
     }
     report(m.message);
   };
   page.update = state => {
-    const rows = state.week || [];
-    saved = rows.map(row => row.map(v => /[",]/.test(v) ? '"' + v.replaceAll('"','""') + '"' : v).join(',')).join('\n');
-    if (!dirty) editor.value = saved;
-    const today = new Date().toLocaleDateString('en-US',{weekday:'short'});
-    const classes = rows.filter(row => row[0] === today);
-    find('.studyBanner p').textContent = today + '  ·  ' + classes.length + ' classes today  ·  ' + rows.length + ' this week';
-    find('.agenda').replaceChildren(...classes.map(([,start,end,name,room]) => {
-      const item = document.createElement('div');
-      item.textContent = start + ' – ' + end + '    ' + name + (room ? '  ·  ' + room : '');
-      return item;
-    }));
+    rows = state.week || [];
+    reminders = state.commitments || [];
+    saved = toCSV(rows);
+    if (!dirty && !save.disabled && editor.value !== saved) editor.value = saved;
+    draw();
   };
+  page.refresh = draw;
   return page;
 }

@@ -84,9 +84,15 @@ function subjectLibrary(invoke) {
     note.hidden = true;
   }
 
-  async function run(action, name = '', body = '') {
+  async function run(action, name = '', body = '', course = '') {
     if (pending) return;
+    const title = find('#subjectTitle');
+    const suggest = () => {
+      if (!title.value) title.value = course.slice(0, title.maxLength);
+      title.focus();
+    };
     if (!invoke) {
+      if (course) suggest();
       status.textContent = 'Open the installed desktop app to manage your files.';
       return;
     }
@@ -105,7 +111,15 @@ function subjectLibrary(invoke) {
         status.textContent = result.added + ' files added.';
         if (result.skipped.length) status.textContent += ' Skipped duplicate or unavailable files — ' + result.skipped.join(', ');
       }
-      select(subjects.some(s => s.name === subject) ? subject : subjects[0]?.name || '');
+      const match = course && subjects.find(s => s.name.toLowerCase() === course.toLowerCase());
+      if (course && !match) {
+        select('');
+        suggest();
+        status.textContent = 'No subject named “' + course + '”. Create one or choose a subject below.';
+      } else {
+        select(match ? match.name : subjects.some(s => s.name === subject) ? subject : subjects[0]?.name || '');
+        if (match) { search.value = ''; drawFiles(); }
+      }
     } catch (error) {
       status.textContent = String(error);
     } finally {
@@ -121,7 +135,7 @@ function subjectLibrary(invoke) {
   find('#writeNote').onclick = () => { note.hidden = false; find('#noteTitle').focus(); };
   find('#cancelNote').onclick = discard;
   search.oninput = drawFiles;
-  page.refresh = () => run('list');
-  find('#refreshLibrary').onclick = page.refresh;
+  page.refresh = course => run('list', '', '', course);
+  find('#refreshLibrary').onclick = () => page.refresh();
   return page;
 }

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Roamies is licensed under [AGPL-3.0](LICENSE). It builds on the components below, each under its own license.
+Jarvis Study Desk is a modified version of [Jarvis by Eric Tech](https://github.com/EricTechPro/jarvis), based on [Roamies by Ken Kai](https://github.com/KenKaiii/Roamies). The project uses the [GNU AGPL v3](LICENSE). The components below retain their own licenses.
 
 | Component | How it's used | License |
 | --------- | ------------- | ------- |

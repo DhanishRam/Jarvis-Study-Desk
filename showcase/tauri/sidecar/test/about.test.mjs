@@ -23,8 +23,9 @@ for (const t of [mac, win, linux]) assert.ok(!/Behavior \(|, Voice \(/.test(t), 
 // The Model page's local servers (#63, #66): Ollama, LM Studio and any other server, as the panel names them.
 assert.match(win, /Model \(.*Ollama and LM Studio, each with Connect or Disconnect.*Another server with Add server.*Its models can see images/);
 for (const t of [mac, win, linux]) {
+  assert.match(t, /Planner opens first.*Plan check-in.*Library stores/);
   assert.match(t, /Save Diagnostics/);
-  assert.match(t, /github\.com\/EricTechPro\/jarvis/);
+  assert.match(t, /github\.com\/DhanishRam\/Jarvis-Study-Desk/);
   assert.ok(!/\$\{|undefined/.test(t), 'every part is filled in');
 }
 console.log('about tests: passed');

@@ -1,6 +1,5 @@
-/* Setup guide. Same LED-panel world as the Sidekick and the installer: Doto (dot matrix) for headings
-   and the Sidekick's voice, Martian Mono for everything else, and every tile, button, key and field
-   drawn as a pixel frame with stepped corners. Fonts are SIL OFL 1.1; licences sit in fonts/. */
+@import url("../jarvis/desk.css");
+
 @font-face {
   font-family: "Doto";
   src: url("fonts/doto.woff2") format("woff2");
@@ -32,25 +31,7 @@
   font-display: block;
 }
 
-:root {
-  --bg: #051214;
-  --panel: #071a1c;
-  --ink: #e8fffa;
-  --ink-2: #b4d8d1;
-  --ink-3: #8ab8b0;
-  --accent: #78ffe2;
-  --accent-hi: #a8ffed;
-  --accent-lo: #5ce6c9;
-  --accent-ink: #032722;
-  --line: #1d4a48;
-  --line-hi: #2f7c74;
-  --line-hot: #4fbfa9;
-  --danger: #ffb4a8;
-  --ease: cubic-bezier(.2, .8, .2, 1);
-  --display: "Doto", ui-monospace, monospace;
-  --mono: "Martian Mono", "Jarvis Arabic", ui-monospace, "SF Mono", Menlo, monospace;
-  color-scheme: dark;
-}
+:root { color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -99,7 +80,7 @@ body {
 
 /* An LED status light: a lit square with a soft glow. */
 .led { display: inline-block; flex: none; width: 8px; height: 8px; background: #1e3f3d; }
-.led.on { background: var(--accent); box-shadow: 0 0 6px rgba(120, 255, 226, 0.9), 0 0 14px rgba(120, 255, 226, 0.35); }
+.led.on { background: var(--accent); box-shadow: 0 0 6px rgba(255, 212, 156, 0.9), 0 0 14px rgba(255, 212, 156, 0.35); }
 .led.busy { background: var(--accent); animation: led-blink 0.9s steps(2) infinite; }
 @keyframes led-blink { 50% { background: #1e3f3d; box-shadow: none; } }
 
@@ -111,16 +92,16 @@ body {
 /* The pad the Sidekick stands on, like the installer's. */
 .pad {
   position: absolute; left: 70px; top: 368px; width: 160px; height: 34px;
-  border: 2px dashed rgba(120, 255, 226, 0.26); border-radius: 50%;
+  border: 2px dashed rgba(255, 212, 156, 0.26); border-radius: 50%;
 }
 .panel { display: flex; flex-direction: column; padding: 46px 30px 22px 10px; min-width: 0; }
 
 /* ---------- progress: the LED bar is the only step indicator ---------- */
 .top { display: flex; align-items: center; margin-bottom: 22px; }
 .progress { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.progress li { width: 22px; height: 6px; background: #14302f; transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
-.progress li.done { background: #2fae9b; }
-.progress li[aria-current="step"] { background: var(--accent); box-shadow: 0 0 8px rgba(120, 255, 226, 0.75); }
+.progress li { width: 22px; height: 6px; background: var(--line); transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
+.progress li.done { background: #a78c72; }
+.progress li[aria-current="step"] { background: var(--accent); box-shadow: 0 0 8px rgba(255, 212, 156, 0.75); }
 
 /* ---------- steps ---------- */
 /* The right padding keeps the scrollbar, when there is one, clear of the text. */
@@ -148,7 +129,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .appear, .vanish { animation: none; } }
 h1 {
   margin: 0 0 10px; font: 900 32px/1.05 var(--display); letter-spacing: 0.01em; color: var(--ink);
-  text-shadow: 0 0 14px rgba(120, 255, 226, 0.35);
+  text-shadow:none;
 }
 /* Headings get focus programmatically so screen readers announce each step; never draw a ring there. */
 h1:focus, h1:focus-visible { outline: none; }
@@ -159,7 +140,7 @@ h2 { margin: 0; font: 700 13px/1.35 var(--mono); font-stretch: 87.5%; color: var
 .error > span { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .error > .link { flex: none; }
 .error[hidden] { display: none; }
-.glyph { color: var(--accent); filter: drop-shadow(0 0 4px rgba(120, 255, 226, 0.7)); }
+.glyph { color: var(--accent); filter: drop-shadow(0 0 4px rgba(255, 212, 156, 0.7)); }
 .trayicon { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; }
 .cap .trayicon { width: 14px; height: 14px; vertical-align: 0; }
 
@@ -212,8 +193,8 @@ h2 { margin: 0; font: 700 13px/1.35 var(--mono); font-stretch: 87.5%; color: var
 /* Download progress: the step bar's LED segments, smaller. */
 .dl-wrap { display: inline-flex; align-items: center; gap: 10px; }
 .dl { display: inline-flex; gap: 2px; }
-.dl i { width: 8px; height: 6px; background: #14302f; transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
-.dl i.on { background: var(--accent); box-shadow: 0 0 6px rgba(120, 255, 226, 0.6); }
+.dl i { width: 8px; height: 6px; background: var(--line); transition: background-color .3s var(--ease), box-shadow .3s var(--ease); }
+.dl i.on { background: var(--accent); box-shadow: 0 0 6px rgba(255, 212, 156, 0.6); }
 .dl-pct { min-width: 4ch; text-align: right; }
 
 /* Pixel switch: a stepped track and a square knob. */
@@ -223,7 +204,7 @@ h2 { margin: 0; font: 700 13px/1.35 var(--mono); font-stretch: 87.5%; color: var
   background: var(--ink-3); transition: transform .18s steps(4), background-color .18s var(--ease);
 }
 .switch[aria-checked="true"] { --bc: var(--accent); --fill: #0e3a36; }
-.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent); box-shadow: 0 0 8px rgba(120, 255, 226, 0.8); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent); box-shadow: 0 0 8px rgba(255, 212, 156, 0.8); }
 
 /* ---------- providers ---------- */
 .providers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -247,7 +228,7 @@ h2 { margin: 0; font: 700 13px/1.35 var(--mono); font-stretch: 87.5%; color: var
 .prov:active { --fill: #0b2526; }
 .prov:disabled { cursor: default; opacity: 0.5; }
 .prov.busy { --bc: var(--accent); opacity: 1; }
-.prov.on { --bc: var(--accent); --fill: #0a2a28; }
+.prov.on { --bc: var(--accent); --fill: #3d3440; }
 .prov.on small { color: var(--accent); }
 /* Picked (an API-key provider whose field is open, or a reply choice): a lit frame on the plain fill. */
 .prov[aria-pressed="true"], .prov[aria-checked="true"], .prov[aria-expanded="true"] { --bc: var(--accent); }
@@ -297,14 +278,14 @@ input:focus-visible { outline: none; }
 .caps { display: inline-flex; gap: 4px; }
 /* Keycaps: thicker bottom edge, like a key you could press. */
 .cap {
-  --bc: #2f6d66; --fill: #0c2a2c; --bw: 2px 2px 4px 2px;
+  --bc: var(--line-hi); --fill: var(--bg); --bw: 2px 2px 4px 2px;
   display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px 2px;
   color: var(--ink); font: 700 13px/1 var(--mono); font-stretch: 87.5%;
 }
 .chords { display: flex; flex-wrap: wrap; gap: 6px; }
 .chord { appearance: none; display: inline-flex; padding: 5px; border: 0; cursor: pointer; --bc: var(--line-hi); --fill: var(--panel); }
 .chord:hover { --bc: var(--line-hot); }
-.chord[aria-checked="true"] { --bc: var(--accent); --fill: #0a2a28; }
+.chord[aria-checked="true"] { --bc: var(--accent); --fill: #3d3440; }
 .chord[aria-checked="true"] .cap { --bc: var(--accent); color: var(--accent); }
 .try { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
 .try-label { flex: none; display: inline-flex; align-items: center; gap: 6px; }
@@ -339,16 +320,16 @@ input:focus-visible { outline: none; }
 /* ---------- where to find ---------- */
 .menubar {
   display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: 34px; padding: 0 14px; margin-bottom: 20px;
-  --bc: var(--line); --fill: #0b1f21;
+  --bc: var(--line); --fill: var(--bg);
 }
 .mb-item { width: 18px; height: 6px; background: #2b4a48; }
 .mb-item.short { width: 10px; }
 .mb-me {
   display: grid; place-items: center; width: 26px; height: 22px;
-  color: var(--accent); background: rgba(120, 255, 226, 0.14);
-  filter: drop-shadow(0 0 3px rgba(120, 255, 226, 0.8)); animation: ping 1.6s steps(2) infinite;
+  color: var(--accent); background: rgba(255, 212, 156, 0.14);
+  filter: drop-shadow(0 0 3px rgba(255, 212, 156, 0.8)); animation: ping 1.6s steps(2) infinite;
 }
-@keyframes ping { 50% { background: rgba(120, 255, 226, 0.34); } }
+@keyframes ping { 50% { background: rgba(255, 212, 156, 0.34); } }
 .mb-clock { font: 700 12px/1 var(--mono); font-stretch: 87.5%; color: var(--ink-2); }
 .mb-more { display: none; font: 700 12px/1 var(--mono); color: var(--ink-2); }
 /* Windows: the taskbar, with the tray's ^ overflow arrow before the icons. */
@@ -410,9 +391,9 @@ input:focus-visible { outline: none; }
 .quip {
   position: fixed; left: 0; top: 0; z-index: 6; margin: 0; width: max-content; max-width: 236px; padding: 8px 12px 9px;
   text-align: center; overflow-wrap: break-word;
-  --bc: var(--accent); --fill: #04191b;
-  color: #d6fff6; font: 900 15px/1.2 var(--display); letter-spacing: 0.03em; text-transform: uppercase;
-  text-shadow: 0 0 6px rgba(120, 255, 226, 0.6);
+  --bc: var(--accent); --fill: var(--bg);
+  color: var(--ink); font: 900 15px/1.2 var(--display); letter-spacing: 0.03em; text-transform: uppercase;
+  text-shadow: 0 0 6px rgba(255, 212, 156, 0.6);
   pointer-events: none; opacity: 0; transform: translate(-50%, -100%) scale(.85);
   transition: opacity .18s var(--ease), transform .22s var(--ease);
 }
@@ -432,17 +413,17 @@ input:focus-visible { outline: none; }
 .pen-demo svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .pen-demo .rim, .pen-demo .ink { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pen-demo .rim { stroke: rgba(3, 39, 34, 0.6); stroke-width: 8.5; }
-.pen-demo .ink { stroke: var(--accent); stroke-width: 5.5; filter: drop-shadow(0 0 4px rgba(120, 255, 226, 0.75)); }
+.pen-demo .ink { stroke: var(--accent); stroke-width: 5.5; filter: drop-shadow(0 0 4px rgba(255, 212, 156, 0.75)); }
 .pen-demo .stroke { opacity: 0.55; }
 .pen-demo .stroke.snapped { opacity: 1; }
 .pen-demo .stroke.snapped .ink { animation: pen-snap .32s var(--ease); }
-@keyframes pen-snap { 50% { filter: drop-shadow(0 0 12px rgb(120, 255, 226)); } }
+@keyframes pen-snap { 50% { filter: drop-shadow(0 0 12px rgb(255, 212, 156)); } }
 .pen-demo .arrow { fill: #ffffff; stroke: #000000; stroke-width: 1.1; stroke-linejoin: round; }
 /* The talk keys, held down while the cursor moves: they ride along beside it. */
 .pen-keys { position: absolute; left: 0; top: 0; display: inline-flex; gap: 3px; }
-.pen-keys .cap { --bc: var(--line-hot); --fill: #0c2a2c; min-width: 24px; height: 24px; padding: 0 5px 2px; font-size: 12px; transition: transform .08s steps(2); }
+.pen-keys .cap { --bc: var(--line-hot); --fill: var(--bg); min-width: 24px; height: 24px; padding: 0 5px 2px; font-size: 12px; transition: transform .08s steps(2); }
 /* Held down: the thick bottom edge goes (the key sinks) and it lights up, like the real keys while drawing. */
-.pen-keys.down .cap { --bc: var(--accent); --fill: #0e3a36; --bw: 2px; transform: translateY(2px); color: var(--accent); filter: drop-shadow(0 0 5px rgba(120, 255, 226, 0.55)); }
+.pen-keys.down .cap { --bc: var(--accent); --fill: #0e3a36; --bw: 2px; transform: translateY(2px); color: var(--accent); filter: drop-shadow(0 0 5px rgba(255, 212, 156, 0.55)); }
 
 @media (prefers-reduced-motion: reduce) {
   .pen-demo .stroke.snapped .ink { animation: none; }
@@ -450,18 +431,15 @@ input:focus-visible { outline: none; }
   .px, .px::before, .link, .switch::after, .quip, .quip-tail, .progress li, .dl i, .pen-keys .cap { transition: none; }
 }
 
-:root {
-  --bg:#171624; --panel:#232236; --ink:#faf8ff; --ink-2:#e0dcf1; --ink-3:#b6b2ce;
-  --accent:#c6b5ff; --accent-hi:#e1d6ff; --accent-lo:#a895ef; --accent-ink:#1c1534;
-  --line:#393751; --line-hi:#635e84; --line-hot:#a494e6;
-  --mono:system-ui, sans-serif; --display:Georgia, serif;
-}
-body:has(.shell) { background:linear-gradient(130deg,#302948,#161626 68%); }
-.shell .stage { background:radial-gradient(ellipse at 50% 46%,#574887,transparent 64%); }
-.shell .panel { background:#1c1b2d; border-radius:24px 0 0 24px; }
-.shell h1 { font-family:var(--display); font-weight:500; letter-spacing:-.03em; }
-body .px { --notch:none; --bw:1px; border-radius:10px; }
-body .px::before { border-radius:9px; }
-body .btn.primary { border-radius:24px; }
-body .btn.primary::before { border-radius:23px; }
-body .btn.ghost:active { --fill:#403960; }
+body:has(.shell) { background:#1b2441; }
+.shell .stage { background: url(../panel/observatory.svg) 82% bottom / auto 170px no-repeat, linear-gradient(#121b34,#282d64 78%); }
+.shell .panel { background:var(--bg); border-left:1px solid var(--line); padding-inline:22px; }
+.shell h1 { font-size:28px; font-weight:650; letter-spacing:-.03em; }
+body .px { --notch:none; --bw:1px; border-radius:9px; }
+body .px::before { border-radius:8px; }
+body .btn, body .link { font-weight:600; text-transform:none; letter-spacing:0; }
+body .field, body .switch { --fill:#10182a; }
+body .switch[aria-checked=true] { --fill:#5e4934; }
+body .switch[aria-checked=true]::after { box-shadow:none; }
+body .btn.ghost:active { --fill:#364462; }
+body .px:focus-visible, body .study :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

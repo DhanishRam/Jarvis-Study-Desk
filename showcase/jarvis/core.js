@@ -12,6 +12,8 @@
   const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
 
   const R = (window.Jarvis = { types: [], TAU, clamp, lerp, damp, rand, angDamp });
+  // Brightness levels shared by the desktop companion and its two previews.
+  R.deskPalette = [[20, 27, 45], [109, 86, 125], [217, 146, 127], [255, 212, 156], [255, 244, 217]];
   R.register = (def) => R.types.push(def);
   R.unit = (env) => env.unit ?? Math.min(env.w, env.h);
   // Screen edges covered by the menu bar / Dock / taskbar, in CSS px. The desktop host keeps it current.

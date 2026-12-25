@@ -1,14 +1,11 @@
-/* The panel that opens from the menu bar or tray icon. Built on the setup guide's stylesheet (fonts, colours,
-   pixel frames, buttons, switches, fields), so it's the same LED-panel world; this file only lays it out.
-   One accent fill per view: the header's update button when there is one, otherwise Ask. */
 :root {
-  --gut: 16px;      /* the one inline gutter: header, pages and note */
+  --gut: 22px;      /* the one inline gutter: header, pages and note */
   --step: 10px;     /* gap inside a group */
   --group: 22px;    /* gap between groups */
   /* Type scale, four steps: the title, section heads, everything you read (descriptions, rows, empty
      states), and the small print (dates, hints, timestamps, labels, buttons). */
-  --t-head: 13px; --t-body: 12px; --t-small: 11px;
-  /* Motion: the CRT switch-on when it opens, and the switch-off when it closes (main.rs waits --shut). */
+  --t-head: 16px; --t-body: 13px; --t-small: 12px;
+  /* main.rs waits for --shut before hiding the native window. */
   --open: 240ms; --shut: 150ms;
 }
 /* The window is transparent and so is the page; the frame is its own box (a body background would be
@@ -16,9 +13,8 @@
 html, body { height: 100%; background: transparent; }
 .frame {
   height: 100%; display: flex; flex-direction: column; overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.07) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
-    var(--bg);
+  border-radius:16px;
+  background:var(--bg);
   color: var(--ink);
   border: 1px solid var(--line-hi);
   transform-origin: 50% 0;
@@ -26,31 +22,19 @@ html, body { height: 100%; background: transparent; }
 /* Above the icon (a taskbar at the bottom): it opens from its bottom edge. */
 .frame.from-bottom { transform-origin: 50% 100%; }
 
-/* Opening: a bright line at the icon's edge that opens out into the panel, like a CRT switching on. */
-.frame.opening { animation: crt-on var(--open) steps(8, end) both; }
-@keyframes crt-on {
-  0% { transform: scaleY(0.012); filter: brightness(2.6); opacity: 0.4; }
-  40% { transform: scaleY(1.01); filter: brightness(1.5); opacity: 1; }
-  100% { transform: none; filter: none; opacity: 1; }
-}
-/* Closing: it folds back into the line and goes dark. */
-.frame.shutting { animation: crt-off var(--shut) steps(5, end) both; pointer-events: none; }
-@keyframes crt-off {
-  0% { transform: none; filter: none; opacity: 1; }
-  60% { transform: scaleY(0.012); filter: brightness(2.6); opacity: 1; }
-  100% { transform: scaleY(0.012) scaleX(0); opacity: 0; }
-}
+/* The shell waits for these animation names when closing the panel. */
+.frame.opening { animation: crt-on var(--open) var(--ease) both; }
+.frame.shutting { animation: crt-off var(--shut) ease both; pointer-events: none; }
+@keyframes crt-on { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes crt-off { to { opacity: 0; } }
 .frame.shut { opacity: 0; }
 
-/* Rows dissolve in through an LED dither, one after another from top to bottom, and nothing slides: a
-   quarter of the dots, then half (a checkerboard), then three quarters, then the whole row. --i: the row's
-   place, set by panel.js (capped, so a long list doesn't wait). */
 :root {
   --d1: conic-gradient(#000 0 25%, transparent 0);
   --d2: conic-gradient(#000 0 25%, transparent 0 50%, #000 0 75%, transparent 0);
   --d3: conic-gradient(transparent 0 25%, #000 0);
 }
-.pane.enter > *, .pane.enter .list > li { animation: dissolve-in 200ms step-end both; animation-delay: calc(var(--i, 0) * 26ms); }
+
 @keyframes dissolve-in {
   0% { opacity: 0; }
   25% { opacity: 1; -webkit-mask: var(--d1) 0 0 / 2px 2px; mask: var(--d1) 0 0 / 2px 2px; }
@@ -104,14 +88,14 @@ html, body { height: 100%; background: transparent; }
 .looktile canvas { display: block; width: 104px; height: 76px; }
 .looktile .name { font: 700 var(--t-small)/1.25 var(--mono); font-stretch: 87.5%; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .looktile:hover { --bc: var(--line-hi); color: var(--ink); }
-.looktile[aria-checked="true"] { --bc: var(--accent); --fill: #0a2a28; color: var(--accent); }
+.looktile[aria-checked="true"] { --bc: var(--accent); --fill: #33405b; color: var(--accent); }
 
 /* ---------- About: who made it ---------- */
 
 /* ---------- sidebar: one page per concern ---------- */
-.split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); border-top: 1px dashed var(--line); }
-:root { --side: 148px; }
-.side { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px var(--gut); border-right: 1px dashed var(--line); overflow-y: auto; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); border-top: 1px solid var(--line); }
+:root { --side: 177px; }
+.side { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px var(--gut); border-right: 1px solid var(--line); overflow-y: auto; }
 .nav { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 /* A page link: quiet text until it's hovered or current; the current one sits in the accent LED frame. */
 .navi {
@@ -122,12 +106,10 @@ html, body { height: 100%; background: transparent; }
   transition: color 120ms steps(2, end);
 }
 .navi:hover { color: var(--ink); --fill: rgba(120, 255, 226, 0.05); }
-.navi[aria-current="page"] { color: var(--accent); font-weight: 700; --fill: #0a2a28; --bc: var(--accent); }
+.navi[aria-current="page"] { color: var(--accent); font-weight: 700; --fill: #33405b; --bc: var(--accent); }
 /* Needs you (an update, no account): one small LED at the end, nothing more. */
 .navi .dot { display: none; width: 6px; height: 6px; margin-inline-start: auto; background: var(--accent); }
 .navi.flag .dot { display: block; }
-.navi.ping { animation: navi-ping 240ms steps(3, end); }
-@keyframes navi-ping { 0% { filter: brightness(1.9); } 100% { filter: none; } }
 
 /* ---------- panes ---------- */
 /* Pages fit the window: long lists show a page at a time with arrows in the page's footer. A page of settings taller
@@ -157,7 +139,7 @@ html, body { height: 100%; background: transparent; }
 /* The page's footer: what's about the whole list on the left, the page arrows on the right. */
 .pfoot {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 44px; margin-top: calc(var(--step) - var(--group)); border-top: 1px dashed var(--line);
+  min-height: 44px; margin-top: calc(var(--step) - var(--group)); border-top: 1px solid var(--line);
 }
 .pfoot-l { min-width: 0; display: flex; align-items: center; }
 .pager { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
@@ -219,7 +201,7 @@ html, body { height: 100%; background: transparent; }
 .wn-date { font-size: var(--t-small); line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .wn-text { margin: 0; min-height: 2.8em; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); } /* two lines kept, so every row is one height */
 /* This update's changes: lit like the current page in the sidebar, the rest as they were. */
-.item.wn.fresh { padding-inline: 10px; background: #0a2a28; color: var(--ink); border-bottom-color: var(--bg); }
+.item.wn.fresh { padding-inline: 10px; background: #33405b; color: var(--ink); border-bottom-color: var(--bg); }
 .item.did .mark { background: var(--accent-lo); }
 .item.bad .mark { background: var(--danger); }
 /* A question: two stacked bars, like a quote, instead of a dot. */
@@ -349,7 +331,7 @@ html, body { height: 100%; background: transparent; }
 
 /* Tooltip: a small LED-framed card against its control, dissolving in like the rows. */
 .tip {
-  position: fixed; z-index: 20; width: max-content; padding: 6px 10px; --bc: var(--line-hi); --fill: #08201f;
+  position: fixed; z-index: 20; width: max-content; padding: 6px 10px; --bc: var(--line-hi); --fill: #283451;
   font-size: var(--t-small); line-height: 1.45; color: var(--ink);
 }
 .tip[hidden] { display: none; }
@@ -358,7 +340,7 @@ html, body { height: 100%; background: transparent; }
 
 /* ---------- note: what just happened after something you did here ---------- */
 .note {
-  margin: 0; padding: 9px var(--gut); border-top: 1px dashed var(--line);
+  margin: 0; padding: 9px var(--gut); border-top: 1px solid var(--line);
   font-size: var(--t-body); animation: dissolve-in 160ms step-end both; line-height: 1.4; color: var(--accent); background: var(--panel);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -370,27 +352,13 @@ html, body { height: 100%; background: transparent; }
 .note[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .frame.opening, .frame.shutting, .pane.enter > *, .pane.enter .list > li, .navi.ping, .list > li.leaving, .note, .arm[aria-pressed="true"] > .yes { animation: none; }
+  .frame.opening, .frame.shutting, .list > li.leaving, .note, .arm[aria-pressed="true"] > .yes { animation: none; }
   .navi, .arm > span, .tab, .ibtn, .ibtn > span { transition: none; }
 }
 
 /* Arabic and Hebrew in a list (dir=auto on the text): the Arabic font first, for its own word spacing. */
 .item .text:dir(rtl) { font-family: "Jarvis Arabic RTL", var(--mono); }
 
-.frame { background:var(--bg); border-radius:20px; border-color:var(--line-hi); }
-.frame .head { background:linear-gradient(105deg,#39315c,#232238 72%); padding-block:10px; }
-.frame h1 { font:normal 25px Georgia,serif; letter-spacing:-.04em; }
-.frame .split { border:0; }
-.frame .side { background:#201e32; border:0; }
-.frame .navi { --fill:transparent; --bc:transparent; font:500 13px system-ui,sans-serif; }
-.frame .navi:hover { --fill:#2e2b46; }
-.frame .navi[aria-current] { --fill:#423860; --bc:#423860; color:white; }
-.frame .navi[aria-current]::after { content:''; background:#ffbc92; width:6px; height:6px; border-radius:50%; margin-left:auto; }
-.frame .pane.enter > *, .frame .pane.enter .list > li { animation:none; }
-.frame .group > h2 { font-family:system-ui,sans-serif; letter-spacing:0; }
-.study { display:grid; gap:12px; font:13px/1.45 system-ui,sans-serif; }
-.studyBanner { padding:17px; border-radius:16px; background:radial-gradient(circle at 95% 5%,#ffd1a8 0 12%,transparent 12.5%),radial-gradient(circle at 95% 5%,#ffffff33 0 21%,transparent 21.5%),linear-gradient(115deg,#d1c6ff,#a999eb); color:#211a3e; }
-.studyBanner h2 { font:normal 27px Georgia,serif; letter-spacing:-.03em; margin:0; }
 .study p { margin:6px 0; }
 .study form,.study details { padding:14px; background:var(--panel); border-radius:14px; }
 .study h3,.study summary { font:600 15px system-ui,sans-serif; margin:0; }
@@ -398,16 +366,14 @@ html, body { height: 100%; background: transparent; }
 .study label { display:block; margin:10px 0; color:var(--ink-2); }
 .study textarea,.study input { display:block; width:100%; margin:5px 0; background:var(--bg); border:1px solid var(--line-hi); border-radius:8px; color:var(--ink); padding:9px; font:13px system-ui,sans-serif; resize:vertical; user-select:text; }
 .study img { max-width:100%; }
-.study output:not(:empty) { position:sticky; bottom:0; background:#41375b; color:white; padding:9px; border-radius:8px; }
-.study .agenda div { border-left:3px solid #ffbc92; margin:6px 0; padding:4px 10px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.study .agenda:empty { display:none; }
+.study output:not(:empty) { position:sticky; bottom:0; background:#324365; color:white; padding:9px; border-radius:8px; }
 .study [hidden] { display:none; }
 
 .library { min-width:0; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
 .library header,.library #newSubject div,.library .shelves { display:flex; align-items:center; gap:8px; }
 .library header { justify-content:space-between; }
-.library h2 { margin:0; font:normal 27px Georgia,serif; color:var(--accent); }
-.library #newSubject { background:linear-gradient(115deg,#373156,#302940); }
+.library h2 { margin:0; font:650 25px var(--display); color:var(--ink); }
+.library #newSubject { background:var(--panel); }
 .library #newSubject label { margin:0; }
 .library #newSubject input { min-width:0; }
 .library .shelves { flex-wrap:wrap; }
@@ -417,9 +383,134 @@ html, body { height: 100%; background: transparent; }
 }
 .library .shelves button[aria-pressed=true] { color:#201733; background:var(--accent); }
 .library .materials button { width:100%; display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:8px; align-items:center; margin:6px 0; }
-.library .materials b { font:600 10px system-ui; text-align:center; padding:6px 0; color:#ffcfac; background:#453443; border-radius:6px; }
+.library .materials b { font:600 10px system-ui; text-align:center; padding:6px 0; color:var(--accent); background:#3d3741; border-radius:6px; }
 .library .materials small,.library p { color:var(--ink-3); }
 .library .materials button:hover,.library .shelves button:hover { border-color:var(--accent); }
 .library #newNote,.library input[type=search] { margin-top:12px; }
 .library output:empty { display:none; }
 .library output:not(:empty) { position:static; }
+
+/* Tray header and navigation */
+.head { padding:0 var(--gut) 0 0; height:72px; background:#11182a; gap:0; }
+.brand { display:flex; align-items:center; gap:10px; width:var(--side); padding-left:19px; font:700 18px var(--display); letter-spacing:-.6px; }
+.head .avatar { width:72px !important; height:54px !important; margin:0; background:none; }
+.who h1 { font:650 16px var(--display); letter-spacing:0; }
+.who .led { width:7px; height:7px; border-radius:50%; }
+.led.on { background:#81e6c0; box-shadow:none; }
+.who { display:contents; }
+.head-text { grid-template-columns: auto auto auto 1fr auto auto auto; align-items:center; gap:0 9px; }
+.head-text .by,.head-text .saying { grid-area:2 / 1 / 3 / 5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:1px 0 0; }
+#askDesk,#head-update,.head-quit { grid-row:1 / 3; }
+#head-update { grid-column:5; }
+#askDesk { grid-column:6; padding:10px 16px; font-size:13px; }
+.head-quit { grid-column:7; }
+.head-quit .no { color:var(--ink-3); }
+.side { background:#11182a; padding:16px 11px; }
+.nav { gap:3px; }
+.nav li:nth-child(6), .nav li:last-child { border-top:1px solid var(--line); padding-top:11px; margin-top:8px; }
+.navi { gap:11px; padding:9px 12px; font-size:13px; min-height:36px; }
+.navi svg { flex:none; width:17px; height:17px; stroke:currentColor; stroke-width:1.7; fill:none; stroke-linejoin:round; stroke-linecap:round; }
+.navi:hover { --fill:#212b44; }
+.navi[aria-current="page"] { --fill:#333042; --bc:transparent; }
+.frame .ghead h2 { font:650 var(--t-head) var(--display); letter-spacing:0; text-transform:none; }
+.frame .tab { letter-spacing:0; text-transform:none; }
+.frame .pane { padding-top:16px; }
+.study { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; font:13px/1.45 var(--mono); min-width:0; overflow-wrap:anywhere; }
+.study output:empty { display:none; }
+.study header { display:flex; align-items:center; justify-content:space-between; }
+.planner button:not(.btn) { appearance:none; background:none; border:0; padding:0; cursor:pointer; color:var(--accent); font:600 13px var(--mono); }
+.planner button:not(.btn):hover { color:var(--accent-hi); }
+.planner .horizon {
+  display:flex; flex-direction:column; align-items:start; justify-content:center;
+  background:#252e56 url(observatory.svg) center / cover no-repeat;
+  border-radius:15px; min-height:146px; padding:17px 24px; overflow:hidden;
+}
+.horizon h2 { margin:0; color:#fff; font:650 29px/1.2 var(--display); letter-spacing:-1px; text-transform:none; }
+.horizon p { color:#e0e5ff; font-size:14px; margin:3px 0 15px; }
+.horizon button.editWeek { color:white; padding:6px 11px; background:#ffffff13; border:1px solid #ffffff42; border-radius:7px; font-size:12px; }
+.horizon button.editWeek:hover { background:#ffffff26; }
+.week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.week button[aria-pressed] { display:grid; justify-items:center; gap:2px; padding:6px 0; border-radius:11px; font-size:12px; color:var(--ink-3); }
+.week button[aria-pressed]:hover { background:var(--panel); }
+.week button strong { font-size:17px; font-weight:600; color:var(--ink); }
+.week button i { width:4px; height:4px; border-radius:50%; }
+.week .hasClass i { background:currentColor; }
+.week button[aria-current=date] strong { color:var(--accent); }
+.week button[aria-pressed=true], .week button[aria-pressed=true]:hover { color:var(--accent-ink); background:var(--accent); }
+.week button[aria-pressed=true] strong { color:inherit; }
+.schedule { display:grid; grid-template-columns:1.08fr 1fr; border-block:1px solid var(--line); padding:17px 0; }
+.schedule header { margin-bottom:14px; }
+.study h3 { font:650 17px/1.3 var(--display); letter-spacing:-.3px; text-transform:none; }
+.lectures { padding-right:22px; border-right:1px solid var(--line); min-width:0; }
+.checkins { padding-left:22px; min-width:0; }
+.dayLabel,.schedule p,.lesson span,.task span,.gap small { color:var(--ink-3); font-size:12px; font-variant-numeric:tabular-nums; }
+.agenda,.tasks { display:grid; gap:13px; }
+.schedule button.lesson,.schedule button.task {
+  text-align:left; color:var(--ink); display:grid; position:relative; padding-left:13px;
+  gap:2px; grid-template-columns:minmax(0,1fr); width:100%; overflow-wrap:anywhere;
+}
+.schedule button.lesson:hover strong { text-decoration:underline; text-underline-offset:3px; }
+.schedule button.task:has(b:not([hidden])) { padding-left:0; }
+.schedule button.task:has(b:not([hidden]))::before { display:none; }
+.task b { color:var(--accent); }
+.task:hover::before { border-color:var(--accent); background:var(--accent); }
+.schedule .task:disabled { opacity:.6; }
+.lesson::before { content:""; position:absolute; top:2px; bottom:2px; width:3px; background:#91c3fb; border-radius:2px; }
+.lesson:nth-child(3n+2)::before { background:#cca5ff; }
+.lesson:nth-child(3n)::before { background:#75dabb; }
+.lesson strong,.task strong,.gap strong { font:600 14px/1.45 var(--mono); }
+.lesson.past strong { color:var(--ink-2); }
+.schedule button.lesson:has(b) { padding-right:35px; }
+.lesson b { position:absolute; right:0; top:0; color:#84e0c6; font-size:11px; }
+.schedule button.task { padding-left:20px; }
+.task::before { content:""; position:absolute; top:6px; width:8px; height:8px; border-radius:50%; border:1.5px solid var(--ink-3); }
+.task .late { color:var(--danger); }
+.checkins button.allTasks { margin-top:13px; font-size:12px; }
+.planner button.gap { display:flex; align-items:center; gap:12px; border-radius:11px; text-align:start; background:var(--panel); padding:12px 16px; }
+.planner button.gap[hidden] { display:none; }
+.planner button.gap:hover { background:#27344f; }
+.gap span { flex:1; display:grid; color:var(--ink); gap:2px; }
+.gap svg { flex:none; }
+.gap b { font-weight:600; }
+.study summary { font-size:14px; }
+.study form, .study details { padding:16px; }
+.study details:not([open]) { background:none; padding:2px 0; color:var(--ink-3); }
+.study form[hidden] { display:none; }
+.study textarea, .study input { -webkit-user-select:text; }
+@media (max-width:735px) {
+  :root { --side:149px; --gut:16px; }
+  .brand { font-size:16px; padding-left:12px; gap:6px; }
+  .navi { gap:8px; padding-inline:7px; font-size:12px; }
+  .head .avatar { display:none; }
+  .head-text { margin-left:12px; }
+  .horizon h2 { font-size:23px; }
+  .planner .horizon { background-position:75% center; min-height:125px; padding:16px; }
+}
+@media (max-width:630px) {
+  :root { --side:55px; --gut:12px; }
+  .brand { font-size:0; }
+  .side { padding:10px 6px; }
+  .navi { font-size:0; gap:0; justify-content:center; }
+  .navi svg { width:19px; height:19px; }
+  .head-text { margin:0; }
+  .ver { display:none; }
+  .head-text .by, .head-text .saying { max-width:140px; }
+  #askDesk { padding:8px; }
+}
+@media (max-width:520px) {
+  .schedule { grid-template-columns:minmax(0,1fr); gap:18px; }
+  .lectures, .checkins { padding:0; border:0; }
+  .head { height:auto; min-height:72px; }
+  .head-text { grid-template-columns:auto auto 1fr auto auto; gap:2px 6px; }
+  #askDesk { grid-column:4; }
+  .head-quit { grid-column:5; }
+  .head-text .by,.head-text .saying { grid-column:1 / 4; }
+  #head-update { grid-area:3 / 1 / 4 / 6; justify-self:start; }
+  .planner .horizon { background-image:linear-gradient(90deg,#242c54 12%,transparent),url(observatory.svg); background-position:80% center; }
+  .horizon h2 { font-size:20px; }
+  .week { gap:2px; }
+  .gap b { max-width:72px; }
+  .gap svg { display:none; }
+  .tabs { overflow-x:auto; }
+  .mhead { flex-wrap:wrap; }
+}

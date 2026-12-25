@@ -1,0 +1,5 @@
+# Source downloads omit the historical talk and demo recordings. Both remain in Git.
+slides/ export-ignore
+slides/** export-ignore
+docs/art/ export-ignore
+docs/art/** export-ignore

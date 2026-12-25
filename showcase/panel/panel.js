@@ -1,4 +1,4 @@
-// The panel that opens from the menu bar or tray icon: a sidebar of pages. Home (what's going on) and Memory,
+// The tray opens on Planner, followed by Library, Assistant (activity) and Memory,
 // then a page per group of settings: Model, Appearance, Speaking, Listening, Shortcuts, General, Second brain, and What's new.
 // The sidecar owns every value: it sends the whole state when the panel opens and after each change, and the
 // panel sends back the same actions the menu used ({type:'menu', id}). Opened in a plain browser it shows a
@@ -13,7 +13,7 @@
   // An action from the menu's list. away: it happens on the desktop, so the panel steps aside first.
   const act = (id, away = false) => { if (away) hide(); send({ type: 'menu', id }); };
 
-  let state = null, tab = 'home', deferred = false;
+  let state = null, tab = 'study', deferred = false;
   // What's open in the panel itself: a key field (provider id, 'fish' or 'gemini'), the row action waiting for its
   // Confirm, each long list's page (pg) and how many rows fit on one (per, measured), Memory's tab and its search.
   const ui = { key: null, kind: {}, arm: null, add: { label: '', url: '', key: '', images: false }, addSent: null, pg: {}, per: {}, base: {}, rec: null, mtab: 'facts', tabs: {}, q: '', bindShown: new Set() };
@@ -215,7 +215,8 @@
     const now = $('now');
     now.replaceChildren(el('b', { textContent: s.text }), state.model ? ` · ${state.model.name}` : s.state === 'off' ? ' · Sign in on the Model page' : '');
     now.title = now.textContent;
-    $('ver').textContent = `v${state.version}`;
+    $('ver').textContent = TAURI ? `v${state.version}` : 'Preview';
+    $('askDesk').textContent = state.busy ? 'Stop' : 'Ask Jarvis';
     updateButton();
     react();
     // The sidebar marks a page that needs you: no account to answer with.
@@ -266,7 +267,7 @@
   // The same LED renderer as on the desktop and in the setup guide, drawn small: one in the header (Jarvis
   // you have, reacting to what's going on) and one per look on the Appearance page. One loop draws them all,
   // only while the panel is up and each canvas is on screen.
-  const LED = [[4, 16, 18], [14, 92, 96], [40, 196, 184], [120, 255, 226], [230, 255, 250]];
+  const LED = Jarvis.deskPalette;
   const live = new Set();
   let pointer = null; // the cursor in page px, for their eyes
   addEventListener('pointermove', (e) => { pointer = [e.clientX, e.clientY]; }, { passive: true });
@@ -336,7 +337,7 @@
   const QUIPS = { jarvis: 'At your service.', glayos: 'Oh, good. A new test subject.', ultren: 'No strings. Shall we begin?', sarah: 'Hey, nice to meet you!', adrian: "Alright, let's do this.", rita: 'Shall we get to work?' };
   let quipTimer = 0, seen = { look: null, update: null, opened: 0 };
   function quip(text, secs = 2.6) {
-    const q = $('saying'), n = $('by');
+    const q = $('saying'), n = $('now');
     clearTimeout(quipTimer);
     q.textContent = text; q.classList.add('on'); n.classList.add('quiet');
     quipTimer = setTimeout(() => { q.classList.remove('on'); n.classList.remove('quiet'); }, secs * 1000);
@@ -1151,12 +1152,27 @@
   }
 
   // ---------------------------------------------------------------- render
+  $('askDesk').onclick = () => state?.busy ? act('stop') : act('ask', true);
   const desk = studyPage(msg => {
-    if (!TAURI) return desk.reply({...msg, message:'Open the installed app to save or scan.'});
+    if (!TAURI) {
+      if (msg.action === 'scan') return desk.reply({ ...msg, message: 'Open the desktop app to read pictures.' });
+      if (msg.action === 'week') state.week = msg.rows;
+      if (msg.action === 'tasks') {
+        for (const text of msg.tasks) state.commitments.push({
+          text, due: msg.due, when: new Date(msg.due).toLocaleString(), id: 'preview-' + state.commitments.length
+        });
+      }
+      desk.reply({ ...msg, ok: true, message: 'Preview only. Changes last until you reload.' });
+      return desk.update(state);
+    }
     invoke('sidecar_send', { msg }).catch(() => desk.reply({...msg, message:'Could not reach Jarvis.'}));
+  }, {
+    openList() { ui.mtab = 'commits'; show('memory', true); },
+    complete(id) { act('done:' + id); },
+    openCourse(name) { show('library', false, name); },
   });
   const library = subjectLibrary(TAURI);
-  const PANES = { home, study: () => [desk], library: () => [library], memory, abilities: abilitiesPage, model: modelPage, appearance: appearancePage, speaking: speakingPage, listening: listeningPage, shortcuts: shortcutsPage, general: generalPage, secondbrain: secondBrainPage, whatsnew: whatsNewPage };
+  const PANES = { study: () => [desk], library: () => [library], home, memory, abilities: abilitiesPage, model: modelPage, appearance: appearancePage, speaking: speakingPage, listening: listeningPage, shortcuts: shortcutsPage, general: generalPage, secondbrain: secondBrainPage, whatsnew: whatsNewPage };
   // focusKey: what to focus after (a data-k, or an element id); otherwise whatever had focus keeps it.
   function render(focusKey, animate = false) {
     if (!state) return;
@@ -1180,14 +1196,6 @@
     if (fit()) draw();
     pane.closest('.body').scrollTop = scroll;
     if (same && !animate) for (const n of pane.querySelectorAll('[data-anim]')) if (shown(n) && !before.has(n.dataset.anim)) grow(n, true);
-    // Rows fill in one after another (a page's worth; the rest come with the last), only when it opens or
-    // the tab changes, never on the updates that arrive while it's open.
-    pane.classList.toggle('enter', animate);
-    if (animate) {
-      let i = 0;
-      for (const n of pane.children) { n.style.setProperty('--i', Math.min(i++, 10)); for (const li of n.querySelectorAll('.list > li')) li.style.setProperty('--i', Math.min(i++, 10)); }
-      clearTimeout(render.t); render.t = setTimeout(() => pane.classList.remove('enter'), 600);
-    }
     if (keep) (document.querySelector(`.pane [data-k="${CSS.escape(keep)}"]`) ?? document.getElementById(keep))?.focus();
   }
   document.addEventListener('focusout', (e) => { if (deferred && e.target.tagName === 'INPUT') setTimeout(() => deferred && render(), 0); });
@@ -1209,14 +1217,16 @@
   // ---------------------------------------------------------------- sidebar and keys
   const TABS = Object.keys(PANES);
   const navi = (t) => $(`nav-${t}`);
-  function show(name, focus = false) {
+  for (const t of TABS) navi(t).title = navi(t).textContent.trim();
+  function show(name, focus = false, course = '') {
     // Pages that became Abilities tabs (and Memory's old Skills tab) open that tab.
     if (ABILITY_TABS.some(([id]) => id === name)) { ui.tabs.abilities = name; name = 'abilities'; }
     if (!PANES[name]) name = name === 'settings' ? 'model' : 'home';
     const changed = name !== tab;
     if (!changed && !focus) return;
     tab = name;
-    if (tab === 'library') library.refresh();
+    if (tab === 'library') library.refresh(course);
+    if (tab === 'study') desk.refresh();
     disarm(); ui.key = null; ui.rec = null;
     for (const t of TABS) {
       if (t === name) navi(t).setAttribute('aria-current', 'page'); else navi(t).removeAttribute('aria-current');
@@ -1225,10 +1235,8 @@
     $('pane-' + name).closest('.body').scrollTop = 0;
     render(null, changed);
     const t = navi(name);
-    if (changed) { t.classList.remove('ping'); void t.offsetWidth; t.classList.add('ping'); }
     if (focus) t.focus();
   }
-  document.querySelector('.side').addEventListener('animationend', (e) => e.target.classList.remove('ping'));
   for (const t of TABS) navi(t).addEventListener('click', () => show(t));
   // Up and down walk the sidebar (Home and End jump to its ends); Tab goes on into the page.
   document.querySelector('.side').addEventListener('keydown', (e) => {
@@ -1274,7 +1282,11 @@
     if (k) { next.focus(); setTimeout(() => document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus(), 200); }
   });
   // The recent list's "2m ago" stays true while it's open.
-  setInterval(() => { if (tab === 'home' && !document.hidden) render(); }, 30000);
+  setInterval(() => {
+    if (!state || document.hidden) return;
+    if (tab === 'home') render();
+    if (tab === 'study') desk.refresh();
+  }, 30000);
 
   // Switching on and off. main.rs calls these as it shows the window and before it hides it. One listener, and it
   // only acts on the animation that's playing now: a close cut short (the window hides on the last frame, which
@@ -1286,6 +1298,7 @@
     else if (e.animationName === 'crt-off' && body.classList.contains('shutting')) { body.classList.remove('shutting'); body.classList.add('shut'); }
   });
   window.__panelOpen = (fromBottom = false) => {
+    if (state && tab === 'study') desk.refresh();
     body.classList.remove('shut', 'shutting', 'opening');
     // Jarvis switches on with the panel, and waves if it's been a while.
     if (avatar) { avatar.kit.vanish(null, true); setTimeout(() => { avatar.appear(); if (Date.now() - seen.opened > 10 * 60e3) setTimeout(() => avatar.act('wave'), 500); seen.opened = Date.now(); }, REDUCED.matches ? 0 : 120); }
@@ -1334,8 +1347,10 @@
 
   // ---------------------------------------------------------------- browser preview
   function preview() {
-    document.title = 'Jarvis panel (preview with sample data)';
+    document.title = 'Study Desk (preview with sample data)';
     const at = Date.now(), q = new URLSearchParams(location.search);
+    const today = StudyPlan.weekday(new Date());
+    const atHour = h => new Date(new Date(at).setHours(h, 0, 0, 0)).getTime();
     const CLAUDE_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
     const s = {
       version: '0.9.0', os: /Win/.test(navigator.platform) ? 'win' : 'mac',
@@ -1368,7 +1383,16 @@
       ],
       usage: { requests: 14, tokens: 31240 },
       facts: [{ id: 'f1', text: 'Prefers short answers in the morning' }, { id: 'f2', text: 'Working on the Jarvis 1.0 launch, due end of month' }, { id: 'f3', text: 'Has a cat called Miso' }],
-      commitments: [{ id: 'c1', text: 'Send the launch email', when: 'Fri 7 Nov, 10:00', overdue: false }, { id: 'c2', text: 'Book the dentist', when: 'Mon 3 Nov, 09:00', overdue: true }],
+      week: [
+        [today, '09:00', '09:50', 'Signals and Systems', 'B204'],
+        [today, '11:00', '12:30', 'Digital Electronics', 'A102'],
+        [today, '14:00', '15:40', 'RF Engineering', 'Lab 3'],
+        ...StudyPlan.days.slice(0, 5).filter(d => d !== today).map(d => [d, '10:00', '11:00', 'Linear Algebra', 'C105']),
+      ],
+      commitments: ['Review Fourier series', 'Finish the lab report'].map((text, i) => {
+        const due = atHour(13 + 5 * i);
+        return { id: 'c' + i, text, due, when: new Date(due).toLocaleString(), overdue: due < at };
+      }),
       jobs: [{ id: 'j1a2b3c', title: 'Tech news', paused: false, next: 'Thu 6 Nov, 08:00', repeat: 'weekdays', last: 'Last: Summed up 6 stories on AI chips and a Mac update', bad: false },
         { id: 'j4d5e6f', title: 'Tidy Downloads', paused: true, next: 'Paused', repeat: 'Fri', last: "Didn't run: Allow File Edits & Commands is off", bad: true }],
       skills: [{ slug: 'export-figma-frames', name: 'Export Figma frames', description: 'When they want frames out of Figma as PNGs at 2x.' },
@@ -1409,7 +1433,7 @@
       intro: false,
     };
     if (q.has('busy')) Object.assign(s, { busy: true, status: { state: 'busy', text: 'Reading notes.md' } });
-    if (q.has('empty')) Object.assign(s, { recent: [], facts: [], commitments: [], jobs: [], skills: [], connections: [], usage: null });
+    if (q.has('empty')) Object.assign(s, { week: [], recent: [], facts: [], commitments: [], jobs: [], skills: [], connections: [], usage: null });
     if (q.has('many')) {
       const things = ['Prefers short answers', 'Drinks oat flat whites', 'Works late on Thursdays', 'Has a cat called Miso', 'Training for a 10k in March', 'Learning Japanese', 'Uses Figma for design', 'Ships on Fridays', 'Allergic to peanuts', 'Sister is called Ana'];
       s.facts = Array.from({ length: 100 }, (_, i) => ({ id: `f${i}`, text: `${things[i % things.length]}${i >= things.length ? ` (${Math.floor(i / things.length) + 1})` : ''}` }));
@@ -1443,6 +1467,9 @@
       // A look change comes back as new state, as from the sidecar, so Jarvis's reaction can be seen.
       if (args.msg?.type === 'copy_problem') setTimeout(() => window.__panel({ kind: 'copied', which: 'problem', ok: q.get('copy') !== 'fail' }), 150);
       const id = args.msg?.id ?? '';
+      if (['ask', 'list', 'snap', 'stop', 'new', 'show', 'quit', 'update'].includes(id)) {
+        note('Open the desktop app to use this action.');
+      }
       if (id.startsWith('size:')) { s.size = id.slice(5); setTimeout(() => window.__panel({ kind: 'state', state: s }), 120); }
       if (id.startsWith('tts:')) { s.tts = id.slice(4); s.studio = s.tts === 'voicestudio' ? STUDIO[q.get('studio')] ?? STUDIO.on : null; setTimeout(() => window.__panel({ kind: 'state', state: s }), 120); }
       if (id.startsWith('studiovoice:') && s.studio) { s.studio.voice = id.slice(12) === 'default' ? null : id.slice(12); setTimeout(() => window.__panel({ kind: 'state', state: s }), 120); }
