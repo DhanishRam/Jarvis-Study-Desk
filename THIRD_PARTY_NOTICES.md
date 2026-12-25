@@ -4,11 +4,15 @@ Jarvis Study Desk is a modified version of [Jarvis by Eric Tech](https://github.
 
 | Component | How it's used | License |
 | --------- | ------------- | ------- |
-| [Tauri](https://tauri.app) 2 (`tauri`, `tauri-build`) and plugins `tauri-plugin-single-instance`, `tauri-plugin-updater` | desktop shell, see `showcase/tauri/src-tauri/Cargo.toml` | MIT OR Apache-2.0 |
+| [Tauri](https://tauri.app) 2 (`tauri`, `tauri-build`) and plugins `tauri-plugin-single-instance`, `tauri-plugin-dialog`, `tauri-plugin-updater` | desktop shell, see `showcase/tauri/src-tauri/Cargo.toml` | MIT OR Apache-2.0 |
 | [Node.js](https://nodejs.org) v24.22.2 | bundled runtime for the sidecar (version in `showcase/tauri/sidecar/fetch-node.sh`) | MIT |
-| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), gg-ai, gg-core 5.95.0 | agent framework in the sidecar | AGPL-3.0-only |
+| [@kenkaiiii/gg-agent](https://github.com/KenKaiii/gg-framework), gg-ai, gg-core 5.108.0 | agent framework in the sidecar | AGPL-3.0-only |
+| [unpdf](https://www.npmjs.com/package/unpdf) 1.9.1 | PDF text extraction | MIT |
+| [yauzl](https://www.npmjs.com/package/yauzl) 3.2.1 | selected slide entries from PPTX archives | MIT |
+| [linkedom](https://www.npmjs.com/package/linkedom) 0.18.15 | XML slide text and browser test fixtures | ISC |
+| [Google Gen AI SDK](https://www.npmjs.com/package/@google/genai) 3.6.1 | Gemini integration | Apache-2.0 |
 | [zod](https://zod.dev) 4.6.7 | schema validation in the sidecar | MIT |
-| [@anthropic-ai/claude-agent-sdk](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) 0.3.318 | Claude sign-in support in the sidecar | Proprietary: "© Anthropic PBC. All rights reserved. Use is subject to the Legal Agreements outlined here: https://code.claude.com/docs/en/legal-and-compliance." (not open source) |
+| [@anthropic-ai/claude-agent-sdk](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) 0.3.321 | Claude sign-in support in the sidecar | Proprietary: "© Anthropic PBC. All rights reserved. Use is subject to the Legal Agreements outlined here: https://code.claude.com/docs/en/legal-and-compliance." (not open source) |
 | Claude Code | downloaded at sign-in with Claude, not bundled | Anthropic's terms |
 | [Doto](https://github.com/oliverlalan/Doto), [Martian Mono](https://github.com/evilmartians/mono) and [Readex Pro](https://github.com/ThomasJockin/readexpro) (its Arabic letters, for replies in Arabic) fonts | text in the app | SIL Open Font License 1.1, texts in `showcase/onboarding/fonts/` |
 | [Natural Earth](https://www.naturalearthdata.com) 1:110m countries | country outlines for map cards (`showcase/jarvis/world.js`) and their names (`showcase/tauri/sidecar/countries.mjs`) | Public domain |

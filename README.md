@@ -1,10 +1,13 @@
 # Jarvis Study Desk
 
-Jarvis is an animated desktop assistant. Ask a question by typing or speaking,
-get help with what’s on your screen, and plan study sessions around your classes.
-On a Mac, you can interrupt Jarvis mid-answer in a Gemini Live conversation.
+[![Desktop checks](https://github.com/DhanishRam/Jarvis-Study-Desk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DhanishRam/Jarvis-Study-Desk/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/DhanishRam/Jarvis-Study-Desk)](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/latest)
 
-**[Install on Mac](#install-on-mac) · [Install on Windows](#install-on-windows) · [Set up Gemini Live](#set-up-gemini-live-on-mac) · [Try the planner](#plan-a-study-session)**
+Turn a lecture into a quiz, see which subjects need more practice, and schedule
+a study block between classes. Jarvis is still here for chat, voice, screen
+questions and reminders. Gemini Live conversations are available on Mac.
+
+**[Download v0.3.1](#installation) · [Watch the short demo](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-Study-Desk-demo.mp4) · [Set up voice](#first-launch) · [Explore the architecture](docs/architecture.md)**
 
 ![Study Desk preview with a class schedule, check-ins and a suggested study window](docs/planner.png)
 
@@ -17,85 +20,84 @@ On a Mac, you can interrupt Jarvis mid-answer in a Gemini Live conversation.
 | Desktop control | Ask Jarvis to open an app. For edits or app control, review the permissions in **General** first. |
 | Memory and reminders | Ask “Remember that I study physics” or “Remind me at 6 pm to review my lab notes.” Review saved items in **Memory**. |
 | Study tools | Import a timetable, open a subject’s files from **Planner**, and schedule a check-in for a gap between classes. |
+| Document practice | In Library, choose **Study** beside a reading. Ask a question, reveal flashcards or answer a quiz. |
+| Exam prep | Add an exam date. See quiz accuracy, study days and suggested sessions for the coming week. |
 
 ## Installation
 
-This repository currently distributes **source code**. The commands below build
-Study Desk on your computer. The download scripts `get.sh` and `get.ps1` need
-a published [Study Desk release](https://github.com/DhanishRam/Jarvis-Study-Desk/releases)
-with installer files. There are no installer files published yet.
+Choose one installer. The desktop packages include the app runtime. Connecting an AI account or local model is a separate step.
 
-**Want to see the interface first?** Choose **Code → Download ZIP**, extract
-the folder and open `showcase/panel/index.html` in a browser. This preview
-uses sample data and resets on reload. Use the installed desktop app for AI
-chat, voice, real reminders and local files. Keep API keys out of the preview.
+| Your computer | Download |
+| --- | --- |
+| Mac with an Apple chip | [Apple silicon DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-macos-arm64.dmg) |
+| Mac with an Intel processor | [Intel DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-macos-x64.dmg) |
+| Windows 10 or 11, x64 | [Windows installer](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-windows-x64-setup.exe) |
+| Linux x64, beta | [AppImage](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.AppImage) · [DEB](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.deb) · [RPM](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.rpm) |
+
+[See all files and release notes](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/tag/v0.3.1) · [SHA-256 checksums](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/SHA256SUMS)
+
+These builds have no verified publisher signature on Windows or Apple notarization on Mac.
+Your operating system may warn you. Download only from this repository and
+[verify the file](#verify-a-download). If you cannot establish trust, stop and
+[build from source](#build-from-source). No security settings need to be disabled.
 
 ### Install on Mac
 
-For Apple silicon or Intel Macs running macOS 13.5 or later.
-
-1. Press **Command + Space**, type **Terminal** and press **Return**. If you
-   haven’t installed Apple’s command line tools, run this and finish the
-   installation in the window that opens.
-
-   ```bash
-   xcode-select --install
-   ```
-
-2. Install [Node.js 24 with npm](https://nodejs.org/en/download) and
-   [stable Rust with Cargo](https://rustup.rs/). Close and reopen Terminal.
-   You can check the [Mac build requirements](https://v2.tauri.app/start/prerequisites/#macos)
-   if a tool is missing.
-3. In a folder where you want to keep the source, paste this whole block.
-   The first build downloads dependencies and can take several minutes.
-
-   ```bash
-   git clone --depth 1 https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
-   cd Jarvis-Study-Desk/showcase/tauri &&
-   cargo install tauri-cli --version '^2' --locked &&
-   (cd sidecar && npm ci) &&
-   TAURI_BUNDLES=app bash build.sh &&
-   open -R src-tauri/target/release/bundle/macos/Jarvis.app
-   ```
-
-4. Finder highlights **Jarvis.app**. Drag it into **Applications** and open it.
-   If you already have a different Jarvis installed, check before replacing it.
-   Both editions use the same app name and can share data in `~/Jarvis`.
-   Back up that folder before switching editions.
-5. Look for the **Jarvis icon in the menu bar**. Follow [First launch](#first-launch).
+1. Open **Apple menu → About This Mac**. Choose the Apple silicon download for an M-series chip or the Intel download for an Intel processor. Use macOS 13.5 or later.
+2. Open the DMG, drag **Jarvis Study Desk** into **Applications**, then eject the disk image.
+3. Open **Jarvis Study Desk** from Applications. The icon appears in the menu bar. Continue with [First launch](#first-launch).
 
 ### Install on Windows
 
-For Windows 10 or 11 on a 64-bit Intel or AMD PC.
+1. Download the file ending in `-setup.exe`. Open it and follow the installer.
+2. The Windows installer and Start menu entry use **Jarvis**. If you have another Jarvis installation, keep its folder separate. Avoid running both at once.
+3. Open Jarvis from Start. Check the tray near the clock, including the **^** menu. Windows uses Classic voice. Allow microphone access and finish the speech model download if you want voice input.
 
-1. Install [Git for Windows](https://git-scm.com/downloads/win),
-   [Node.js 24 with npm](https://nodejs.org/en/download) and the Microsoft
-   C++ Build Tools. Select **Desktop development with C++** in the Visual
-   Studio Installer. Check that WebView2 is installed using the
-   [Windows build requirements](https://v2.tauri.app/start/prerequisites/#windows).
-2. Install [stable Rust](https://rustup.rs/) with the default MSVC toolchain.
-   Then open **Git Bash** from the Start menu.
-3. Paste the block below into **Git Bash**. It builds the Windows installer.
+### Install on Linux
 
-   ```bash
-   git clone --depth 1 -c core.autocrlf=false https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
-   cd Jarvis-Study-Desk/showcase/tauri &&
-   cargo install tauri-cli --version '^2' --locked &&
-   (cd sidecar && npm ci) &&
-   TAURI_BUNDLES=nsis bash build.sh &&
-   explorer.exe "$(cygpath -w src-tauri/target/release/bundle/nsis)"
-   ```
+Use a recent x86-64 distribution with glibc 2.38 or newer. The beta uses X11 or XWayland.
+For the AppImage, open a terminal in the download folder and run the following.
 
-4. Open the file ending in `-setup.exe` in the folder that appears. Follow
-   the installer, then open **Jarvis** from Start. Check the system tray
-   near the clock, including the **^** menu.
-5. Choose **Classic** for voice on Windows. Allow microphone access and
-   finish the speech model download when prompted. Hands-free Gemini Live
-   calls currently require a Mac.
+```bash
+chmod u+x Jarvis-linux-x64.AppImage
+./Jarvis-linux-x64.AppImage
+```
 
-**Already downloaded the ZIP?** Open Terminal or Git Bash in the extracted
-folder containing `README.md`. Replace the first two lines of your platform’s
-build block with `cd showcase/tauri &&` and keep the remaining lines.
+For the DEB or RPM, open the file in your system package manager instead.
+The packaged command is `jarvis`. Check for an existing package with that name first.
+If the tray is hidden, start Jarvis a second time to open its panel.
+
+### Verify a download
+
+Compare the result below with the row for your filename in [SHA256SUMS](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/SHA256SUMS).
+Run the command from your download folder, substituting your actual file name.
+A matching checksum confirms the file matches this release. It does not authenticate the publisher.
+
+```bash
+# macOS
+shasum -a 256 Jarvis-macos-arm64.dmg
+# Linux
+sha256sum Jarvis-linux-x64.AppImage
+```
+
+```powershell
+# Windows PowerShell
+Get-FileHash .\Jarvis-windows-x64-setup.exe -Algorithm SHA256
+```
+
+Optional download helpers [get.sh](get.sh) and [get.ps1](get.ps1) check the latest release checksum before saving a file. Inspect the script before running it. You open the verified file yourself.
+
+### Upgrading
+
+Study Desk uses its own application identifier and stores your files in `~/Jarvis Study Desk`.
+Older copies may use `~/Jarvis`. Quit both apps and back up the older folder.
+To bring your materials across, copy selected subject folders under `Library` and, if needed,
+`Data/weekly-classes.json` into the matching new folders. Preserve any existing destination files.
+Start Study Desk again and reconnect any voice keys it requests. AI sign-ins may still be shared via GG Coder.
+
+**Try it before installing** · Download the source ZIP, extract it and open
+`showcase/panel/index.html`. Try **Library → Study → Quiz me**, then **Exam prep**.
+The browser demo uses a built-in example and resets on reload. Keep API keys out of the preview.
 
 ## First launch
 
@@ -168,6 +170,21 @@ check microphone access, your Gemini key and quota. Switch back to
 6. Choose **Open folder** to manage or back up the files in Finder or File Explorer.
    Choose **Refresh** after editing the folder outside Jarvis.
 
+## Study a reading
+
+1. Select **Study** beside a text PDF, PPTX, TXT or Markdown file under 20 MB. For a legacy `.ppt`, export a PPTX or PDF first. Scans need searchable text.
+2. Type a question and choose **Ask**, or choose **Flashcards** or **Quiz me**. Each request sends selected excerpts to the model configured under **Model**. It can use provider quota.
+3. Reveal the answer or choose a quiz option. Expand the excerpt to check it. Answers can be wrong. Long readings are sampled and PowerPoint slide file numbers can differ from presentation order.
+
+## Prepare for exams
+
+Open **Exam prep**, enter the same subject name used in Library, and add a future exam date.
+Each day gets at most one suggested block before the exam. The plan prioritizes nearer exams and
+subjects with more errors in the last ten quiz answers. It adjusts when you practice.
+Choose **Plan check-in** to review the time, then **Schedule check-in** to save the reminder.
+
+![Exam prep showing practice history and proposed study blocks](docs/exam-prep.png)
+
 ## Import a timetable
 
 1. Open **Planner → Import or edit timetable**.
@@ -185,6 +202,7 @@ check microphone access, your Gemini key and quota. Switch back to
    You can also type rows into the editor.
 4. Choose **Save week** to replace the saved weekly timetable. Try asking
    Jarvis, “Which room is my next class in?”
+5. To start over, choose **Clear timetable → Remove all classes**. Check-ins, notes and past conversations stay intact.
 
 ## Schedule a task check-in
 
@@ -200,17 +218,19 @@ check microphone access, your Gemini key and quota. Switch back to
 
 Live calls send microphone audio to Gemini. Screen questions can share screenshots and window text with your chosen provider. Leave **General → Allow file edits and commands** off unless you need those actions.
 
-The Library copies files to `~/Jarvis/Library/<subject>/`. Back up that
+The Library copies files to `~/Jarvis Study Desk/Library/<subject>/`. Back up that
 folder to keep your materials. Adding a file to Library stores it locally.
 Search matches filenames. CSV parsing runs locally. Picture transcription
 sends the selected picture to the configured vision model, and saved
-timetable entries can be included in Jarvis chat context. See [Privacy](PRIVACY.md).
+timetable entries can be included in Jarvis chat context. Document practice
+shares up to 18,000 characters of selected text per request. Exam dates and
+the last 500 quiz answers and card reviews stay in local webview storage. See [Privacy](PRIVACY.md).
 
 ## Troubleshooting
 
 | If this happens | Try this |
 | --- | --- |
-| GitHub only shows ZIP and TAR files | Follow the [Mac](#install-on-mac) or [Windows](#install-on-windows) build instructions above. |
+| GitHub only shows ZIP and TAR files | Open [Releases](https://github.com/DhanishRam/Jarvis-Study-Desk/releases) and expand **Assets**. |
 | The app opens without a large window | Look in the Mac menu bar or the Windows system tray. |
 | A PowerPoint file won't open | Install or select an app that can open that presentation format. |
 | A timetable picture won't read | Check the selected model supports image input, or enter or import CSV rows. |
@@ -225,16 +245,94 @@ timetable entries can be included in Jarvis chat context. See [Privacy](PRIVACY.
 - **Second brain** connects a notes workspace. This is separate from your
   course library. Choose an existing workspace or create a new one during setup.
 
-Example configurations for `~/Jarvis/Data/settings.json` are available for
+Example configurations for `~/Jarvis Study Desk/Data/settings.json` are available for
 [Classic](docs/settings.classic.example.json) and [Live](docs/settings.live.example.json).
 Enter provider credentials through the desktop app.
 
+## Uninstall
+
+1. Back up your Library and any notes you want to keep. In Exam prep, remove exam dates and choose **Clear results**. Disconnect provider accounts and remove saved voice keys through settings if desired. Shared sign-ins can affect other GG Coder apps.
+2. Turn off **Open at Login** and quit Jarvis from its menu. Remove **Jarvis Study Desk.app** on Mac, use **Installed apps** on Windows, or remove the package or AppImage on Linux.
+3. Only if you intend to erase local Study Desk files, remove `~/Jarvis Study Desk` (Windows `%USERPROFILE%\Jarvis Study Desk`). The webview profile, OS key store and Windows speech model cache are separate. See [Privacy](PRIVACY.md) for details.
+
+## Build from source
+
+### Build on Mac
+
+For Apple silicon or Intel Macs running macOS 13.5 or later.
+
+1. Press **Command + Space**, type **Terminal** and press **Return**. If you
+   haven’t installed Apple’s command line tools, run this and finish the
+   installation in the window that opens.
+
+   ```bash
+   xcode-select --install
+   ```
+
+2. Install [Node.js 24 with npm](https://nodejs.org/en/download) and
+   [stable Rust with Cargo](https://rustup.rs/). Close and reopen Terminal.
+   You can check the [Mac build requirements](https://v2.tauri.app/start/prerequisites/#macos)
+   if a tool is missing.
+3. In a folder where you want to keep the source, paste this whole block.
+   The first build downloads dependencies and can take several minutes.
+
+   ```bash
+   git clone --depth 1 https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
+   cd Jarvis-Study-Desk/showcase/tauri &&
+   cargo install tauri-cli --version '^2' --locked &&
+   (cd sidecar && npm ci) &&
+   TAURI_BUNDLES=app bash build.sh &&
+   open -R src-tauri/target/release/bundle/macos/"Jarvis Study Desk.app"
+   ```
+
+4. Finder highlights **Jarvis Study Desk.app**. Drag it into **Applications** and open it.
+   See [upgrading](#upgrading) if you used an earlier edition.
+5. Look for the **Jarvis icon in the menu bar**. Follow [First launch](#first-launch).
+
+### Build on Windows
+
+For Windows 10 or 11 on a 64-bit Intel or AMD PC.
+
+1. Install [Git for Windows](https://git-scm.com/downloads/win),
+   [Node.js 24 with npm](https://nodejs.org/en/download) and the Microsoft
+   C++ Build Tools. Select **Desktop development with C++** in the Visual
+   Studio Installer. Check that WebView2 is installed using the
+   [Windows build requirements](https://v2.tauri.app/start/prerequisites/#windows).
+2. Install [stable Rust](https://rustup.rs/) with the default MSVC toolchain.
+   Then open **Git Bash** from the Start menu.
+3. Paste the block below into **Git Bash**. It builds the Windows installer.
+
+   ```bash
+   git clone --depth 1 -c core.autocrlf=false https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
+   cd Jarvis-Study-Desk/showcase/tauri &&
+   cargo install tauri-cli --version '^2' --locked &&
+   (cd sidecar && npm ci) &&
+   TAURI_BUNDLES=nsis bash build.sh &&
+   explorer.exe "$(cygpath -w src-tauri/target/release/bundle/nsis)"
+   ```
+
+4. Open the file ending in `-setup.exe` in the folder that appears. Follow
+   the installer, then open **Jarvis** from Start. Check the system tray
+   near the clock, including the **^** menu.
+5. Choose **Classic** for voice on Windows. Allow microphone access and
+   finish the speech model download when prompted. Hands-free Gemini Live
+   calls currently require a Mac.
+
+**Already downloaded the ZIP?** Open Terminal or Git Bash in the extracted
+folder containing `README.md`. Replace the first two lines of your platform’s
+build block with `cd showcase/tauri &&` and keep the remaining lines.
+
 ## Project layout
+
+[Architecture and data flow](docs/architecture.md) · [Roadmap](docs/roadmap.md)
+
 
 | Location | Responsibility |
 | --- | --- |
 | `showcase/panel/planner.js` | Timetable validation, local dates and study windows shared with the agent |
 | `showcase/panel/study.js` and `library.js` | Planner interactions, file browsing and subject notes |
+| `showcase/panel/practice.js` and `review.js` | Reading practice, progress and exam planning |
+| `showcase/tauri/sidecar/study.mjs`, `materials.mjs` and `reader.mjs` | Study requests, model response validation and file extraction |
 | `showcase/jarvis/` and `showcase/onboarding/` | Desktop assistant, shared theme and setup guide |
 | `showcase/tauri/sidecar/` | Node agent, model integrations, storage and tests |
 | `showcase/tauri/src-tauri/` | Native windows, platform helpers and file dialogs |
@@ -244,7 +342,7 @@ See [Contributing](CONTRIBUTING.md) for build and test commands.
 ## Credits and license
 
 This project is based on [EricTechPro/Jarvis](https://github.com/EricTechPro/jarvis).
-Study Desk adds timetable import, timed task check-ins and a subject library.
+Study Desk adds timetable import, task check-ins, a subject library, document practice and adaptive exam prep.
 The 2026-12-25 revision adds a weekly planner, study window suggestions, links
 between classes and subjects, and a new interface for setup, the tray and desktop prompts. See [LICENSE](LICENSE),
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

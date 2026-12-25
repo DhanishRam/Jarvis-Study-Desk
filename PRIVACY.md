@@ -8,7 +8,7 @@ data Jarvis handles and where it goes.
 ## The short version
 
 - The developer runs no servers and collects nothing from you.
-- There is no analytics or telemetry.
+- Practice history stays on your device. The app does not send study analytics to the developer.
 - Data leaves your computer only to services you choose to use, listed below.
 
 ## What leaves your computer, and where it goes
@@ -21,9 +21,10 @@ key) receives:
   and the facts and commitments Jarvis has saved in memory
 - saved weekly classes, including times and rooms, and the suggested study window when available
 - a timetable image only when you select **Read picture with model** for image transcription
+- up to 18,000 characters of text excerpts from the selected Library file when you choose **Ask**, **Quiz me** or **Flashcards**, along with the question when you use **Ask**
 - screenshots or window text, when Jarvis looks at your screen to answer
 
-The timetable editor parses CSV locally. Saving it writes `weekly-classes.json` in the Jarvis data folder. The subject library copies files and notes to `~/Jarvis/Library`. Adding materials there does not send them to a model. If you ask the assistant to read a file, its contents can enter the conversation.
+Clearing a timetable removes the saved schedule from future timetable context. It does not erase earlier conversations or data already sent to a provider. The timetable editor parses CSV locally. Saving it writes `weekly-classes.json` in the Jarvis data folder. The subject library copies files and notes to `~/Jarvis Study Desk/Library`. Adding materials there does not send them to a model. If you ask the assistant to read a file, its contents can enter the conversation.
 
 **Fish Audio** or **Google** (Gemini), whichever you pick as the voice, receives the text of each reply to speak it, only if spoken replies are on. It uses your own key for that service (for Gemini, the Gemini key you added for the AI is used unless you save a separate one for the voice).
 
@@ -54,7 +55,8 @@ Each provider's own privacy policy applies to what is sent to it.
 - **macOS:** speech is turned into text on your Mac by Apple's on-device recognizer. On Macs where on-device
   recognition isn't available, Apple's recognizer may use Apple's servers, under Apple's terms.
 - **Windows and Linux:** speech is turned into text on your computer (Parakeet).
-- The microphone is used only while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
+- **Gemini Live on Mac** sends microphone audio to Google while the call is open. End the call with the talk shortcut or Esc. If you share a screen area, that image goes to Gemini.
+- In Classic push-to-talk mode the microphone is used while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
   until you press it again or pause).
 - **Wake word (macOS, off by default):** when you turn it on, the microphone stays open so Jarvis can hear
   "Hey Jarvis", and macOS shows its microphone dot the whole time. That audio is turned into text only on your Mac
@@ -71,11 +73,12 @@ Each provider's own privacy policy applies to what is sent to it.
 
 ## What's stored on your computer
 
-Everything lives in one **Jarvis** folder in your home folder (`~/Jarvis`, on Windows `%USERPROFILE%\Jarvis`)
-and stays on your computer:
+The main Study Desk folder is `~/Jarvis Study Desk` (on Windows `%USERPROFILE%\Jarvis Study Desk`).
 
 | File or folder           | What's in it                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------- |
+| `Library/` | copies of subject materials and saved notes |
+| `Data/weekly-classes.json` | recurring classes, rooms and meeting times |
 | `Data/settings.json`     | your settings                                                                       |
 | `Data/memory.json`       | facts Jarvis learned and your commitments                                          |
 | `Data/sessions/`         | conversations (the newest 60 are kept)                                              |
@@ -83,15 +86,15 @@ and stays on your computer:
 | `Data/usage.jsonl`       | token counts and timings only, never content                                       |
 | `Data/jobs.json`         | your scheduled jobs (never synced to another computer)                             |
 | `Data/mcp.json`          | your connections; their keys and tokens are kept with your other keys, not here   |
-| `Data/models/`           | the speech model, on Linux (on Windows it's in `%LOCALAPPDATA%\Jarvis\models`)    |
+| `Data/models/`           | the speech model, on Linux (on Windows it's in `%LOCALAPPDATA%\Jarvis Study Desk\models`)    |
 | `Skills/`                | the skills Jarvis learned or you installed, one folder each with its `SKILL.md`   |
 | `Agents/`                | what background agents made                                                         |
 
 Your AI sign-ins are in `~/.gg/auth.json` (on Windows, `%USERPROFILE%\.gg\auth.json`), shared with GG Coder.
 
-Older versions kept Jarvis' data in `~/.gg/sidekick` and `~/.gg/sidekick.json`. The first launch after
-updating copies it into `~/Jarvis/Data` and leaves the old copy where it was, with a `MOVED.txt` note. You can
-delete the old copy once you're happy everything came across.
+Study Desk leaves previous Jarvis data folders alone during normal setup. See [Upgrading](README.md#upgrading) to bring over selected files.
+
+The installed panel saves exam dates and up to 500 practice events in the webview's local storage under `study-desk.review.v1`. Each event contains the subject, date, activity type and whether a quiz answer was correct. Use **Exam prep → Clear results → Confirm clear** to erase that history and **Remove** to delete individual exams. The sample browser preview keeps this information only until reload.
 
 **Save Diagnostics** (the panel's General page under Help, or the tray icon's menu) writes one `jarvis-diagnostics-….log` file to
 your Downloads folder, only when you ask. It holds the logs above, your system and screen details, your microphones and

@@ -10,6 +10,7 @@ the Xcode Command Line Tools installed:
 ```bash
 git clone https://github.com/DhanishRam/Jarvis-Study-Desk.git
 cd Jarvis-Study-Desk/showcase/tauri
+cargo install tauri-cli --version "^2" --locked
 (cd sidecar && npm ci && npm test)
 ./build.sh dev        # debug build
 ./build.sh            # release bundle for this OS
@@ -17,6 +18,8 @@ cd Jarvis-Study-Desk/showcase/tauri
 
 On Windows, run these in **Git Bash** (it comes with [Git for Windows](https://git-scm.com/download/win)), not PowerShell or
 Command Prompt: `build.sh` is a Bash script, and Windows PowerShell 5 doesn't accept `&&`.
+
+See [the architecture guide](docs/architecture.md) for the message flow and focused study tests.
 
 ## Before you open a pull request
 

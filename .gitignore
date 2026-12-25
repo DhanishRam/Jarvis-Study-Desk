@@ -29,3 +29,7 @@ node_modules/
 dist/
 target/
 showcase/tauri/sidecar/coverage/
+
+# Local disk image build tools
+.venv-dmg/
+Study-Desk-*-apple-darwin.dmg

@@ -1,0 +1,19 @@
+import os
+arch = defines['arch']
+base = 'showcase/tauri/src-tauri'
+app = 'Jarvis Study Desk.app'
+bundle = os.path.abspath(f'{base}/target/{arch}-apple-darwin/release/bundle/macos/{app}')
+files = [bundle]
+symlinks = {'Applications':'/Applications'}
+icon = os.path.abspath(base+'/icons/icon.icns')
+format = 'UDZO'
+background = os.path.abspath('docs/packaging/installer.png')
+window_rect = ((180,150),(660,400))
+icon_locations = {app:(165,225), 'Applications':(495,225)}
+icon_size = 94
+text_size = 13
+show_status_bar = False
+show_toolbar = False
+show_sidebar = False
+show_pathbar = False
+default_view = 'icon-view'
