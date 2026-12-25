@@ -1,9 +1,145 @@
 # Jarvis Study Desk
 
-Open your weekly timetable from the menu bar, jump from a class to its notes,
-and ask Jarvis to check in when you finish studying.
+Jarvis is an animated desktop assistant. Ask a question by typing or speaking,
+get help with what’s on your screen, and plan study sessions around your classes.
+On a Mac, you can interrupt Jarvis mid-answer in a Gemini Live conversation.
+
+**[Install on Mac](#install-on-mac) · [Install on Windows](#install-on-windows) · [Set up Gemini Live](#set-up-gemini-live-on-mac) · [Try the planner](#plan-a-study-session)**
 
 ![Study Desk preview with a class schedule, check-ins and a suggested study window](docs/planner.png)
+
+## What Jarvis can do
+
+| Feature | Try it |
+| --- | --- |
+| Chat and voice | Choose **Ask Jarvis** to type. Use **Classic** for turn-by-turn voice or **Live** on Mac to talk hands-free. |
+| Screen help | Open **Assistant → Ask about an area**, select a diagram and ask “What does this graph show?” |
+| Desktop control | Ask Jarvis to open an app. For edits or app control, review the permissions in **General** first. |
+| Memory and reminders | Ask “Remember that I study physics” or “Remind me at 6 pm to review my lab notes.” Review saved items in **Memory**. |
+| Study tools | Import a timetable, open a subject’s files from **Planner**, and schedule a check-in for a gap between classes. |
+
+## Installation
+
+This repository currently distributes **source code**. The commands below build
+Study Desk on your computer. The download scripts `get.sh` and `get.ps1` need
+a published [Study Desk release](https://github.com/DhanishRam/Jarvis-Study-Desk/releases)
+with installer files. There are no installer files published yet.
+
+**Want to see the interface first?** Choose **Code → Download ZIP**, extract
+the folder and open `showcase/panel/index.html` in a browser. This preview
+uses sample data and resets on reload. Use the installed desktop app for AI
+chat, voice, real reminders and local files. Keep API keys out of the preview.
+
+### Install on Mac
+
+For Apple silicon or Intel Macs running macOS 13.5 or later.
+
+1. Press **Command + Space**, type **Terminal** and press **Return**. If you
+   haven’t installed Apple’s command line tools, run this and finish the
+   installation in the window that opens.
+
+   ```bash
+   xcode-select --install
+   ```
+
+2. Install [Node.js 24 with npm](https://nodejs.org/en/download) and
+   [stable Rust with Cargo](https://rustup.rs/). Close and reopen Terminal.
+   You can check the [Mac build requirements](https://v2.tauri.app/start/prerequisites/#macos)
+   if a tool is missing.
+3. In a folder where you want to keep the source, paste this whole block.
+   The first build downloads dependencies and can take several minutes.
+
+   ```bash
+   git clone --depth 1 https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
+   cd Jarvis-Study-Desk/showcase/tauri &&
+   cargo install tauri-cli --version '^2' --locked &&
+   (cd sidecar && npm ci) &&
+   TAURI_BUNDLES=app bash build.sh &&
+   open -R src-tauri/target/release/bundle/macos/Jarvis.app
+   ```
+
+4. Finder highlights **Jarvis.app**. Drag it into **Applications** and open it.
+   If you already have a different Jarvis installed, check before replacing it.
+   Both editions use the same app name and can share data in `~/Jarvis`.
+   Back up that folder before switching editions.
+5. Look for the **Jarvis icon in the menu bar**. Follow [First launch](#first-launch).
+
+### Install on Windows
+
+For Windows 10 or 11 on a 64-bit Intel or AMD PC.
+
+1. Install [Git for Windows](https://git-scm.com/downloads/win),
+   [Node.js 24 with npm](https://nodejs.org/en/download) and the Microsoft
+   C++ Build Tools. Select **Desktop development with C++** in the Visual
+   Studio Installer. Check that WebView2 is installed using the
+   [Windows build requirements](https://v2.tauri.app/start/prerequisites/#windows).
+2. Install [stable Rust](https://rustup.rs/) with the default MSVC toolchain.
+   Then open **Git Bash** from the Start menu.
+3. Paste the block below into **Git Bash**. It builds the Windows installer.
+
+   ```bash
+   git clone --depth 1 -c core.autocrlf=false https://github.com/DhanishRam/Jarvis-Study-Desk.git &&
+   cd Jarvis-Study-Desk/showcase/tauri &&
+   cargo install tauri-cli --version '^2' --locked &&
+   (cd sidecar && npm ci) &&
+   TAURI_BUNDLES=nsis bash build.sh &&
+   explorer.exe "$(cygpath -w src-tauri/target/release/bundle/nsis)"
+   ```
+
+4. Open the file ending in `-setup.exe` in the folder that appears. Follow
+   the installer, then open **Jarvis** from Start. Check the system tray
+   near the clock, including the **^** menu.
+5. Choose **Classic** for voice on Windows. Allow microphone access and
+   finish the speech model download when prompted. Hands-free Gemini Live
+   calls currently require a Mac.
+
+**Already downloaded the ZIP?** Open Terminal or Git Bash in the extracted
+folder containing `README.md`. Replace the first two lines of your platform’s
+build block with `cd showcase/tauri &&` and keep the remaining lines.
+
+## First launch
+
+1. Pick a **look** and **size** for the animated assistant. Leave both at
+   their defaults if you want the standard Jarvis look.
+2. Grant the permissions for the features you want. **Microphone** enables
+   voice input. On macOS, allow **Speech recognition** if prompted.
+   **Screen recording** lets Jarvis see your screen. **Control apps** uses
+   Accessibility to click or type. **Your files** requests folder access.
+   You can review these under **System Settings → Privacy & Security**.
+3. At **Give me a brain**, choose **Classic** to connect a supported AI
+   account or API key. For interruptible conversations on Mac, choose
+   **Live** and follow the [Gemini steps](#set-up-gemini-live-on-mac).
+4. Choose a voice or text replies where offered, then check **Shortcuts**.
+   In Classic, hold **Control + Option** on Mac or **Ctrl + Alt** on Windows,
+   speak and release. Use **Ask Jarvis** if you prefer to type.
+5. The introductory chat helps Jarvis remember your preferences. At
+   **Second brain**, select an existing notes workspace, create a new one
+   or set it up later. **Library** stores course materials separately.
+6. Choose **Done**. Open the menu-bar or tray icon to see **Planner**.
+   To repeat setup, open **General → Help → Setup guide**.
+
+## Set up Gemini Live on Mac
+
+![Give me a brain screen with Live selected and the Gemini API key field empty](docs/gemini-live.png)
+
+1. Select **Live** on the **Give me a brain** screen.
+2. Sign in to [Google AI Studio](https://aistudio.google.com/apikey).
+   Choose **Create API key** and select or create a project. Check the
+   project’s quota and billing settings. See [Google’s key guide](https://ai.google.dev/gemini-api/docs/api-key).
+3. Copy the key into **Paste your Gemini API key** in the desktop app.
+   Choose **Save**, then **Continue**. Keep the key private and out of
+   screenshots, source files and GitHub issues.
+4. Pick a Gemini voice and finish setup. If Jarvis is already configured,
+   open **Speaking → Voice mode → Live**. If prompted for a key, select
+   **Gemini** under **Voice provider** and add your key.
+5. **Tap Control + Option together once** and release. When Jarvis is
+   listening, say “Explain how a solar eclipse works.” While it answers,
+   interrupt with “Give me the short version.” The microphone stays active
+   during the call. Tap the same keys again or press **Esc** to end it.
+
+If you changed the keys, use **Shortcuts → Talk keys**. If the call fails,
+check microphone access, your Gemini key and quota. Switch back to
+**Speaking → Voice mode → Classic** to use another provider.
 
 ## Plan a study session
 
@@ -17,92 +153,9 @@ and ask Jarvis to check in when you finish studying.
 4. Enter your tasks, check the time and choose **Schedule check-in**.
    Keep the desktop app running. Select a check-in twice to mark it done.
 
-Use **Ask Jarvis** from any page to ask about the next class or work through
-a concept. **Assistant** has recent activity and screen tools.
-This edition builds on [Jarvis](https://github.com/EricTechPro/jarvis).
-See [credits and license](#credits-and-license) for the project history.
-
-### Preview without installing
-
-After downloading the source, open `showcase/panel/index.html` in a browser.
-The preview shows sample classes and lets you try CSV imports and check-ins.
-Changes disappear on reload. File access, notifications, image transcription
-and AI conversations require the desktop app.
-
-## Install on a Mac
-
-No desktop installer has been published for Study Desk yet. You can build this edition from source using the steps below.
-
-### If a Mac installer is available
-
-1. On this GitHub repository, open **Releases** and choose the latest
-   published Study Desk release. Scroll to **Assets**.
-2. On your Mac, open **Apple menu → About This Mac**. If the **Chip** says
-   Apple M-series, pick `Jarvis-macos-arm64.dmg`. If the **Processor** says
-   Intel, pick `Jarvis-macos-x64.dmg`. Check the release notes for tested
-   macOS versions and whether your processor has a build.
-3. Open the downloaded `.dmg`. Drag **Jarvis.app** into **Applications**
-   and open it from there. Look for the Jarvis icon in the menu bar.
-4. If macOS blocks the app, check the release's signing and notarization
-   information. If a compatible installer is unavailable, use the source
-   build below.
-
-### Download and build from source
-
-1. Go to the repository's main page. Choose **Code → Download ZIP**.
-   For a particular release, use **Releases → the release → Source code (zip)**.
-2. Open the ZIP in Finder. The project root is the extracted folder
-   containing `README.md` and `showcase/`.
-3. Install the Apple Command Line Tools if needed, then finish the macOS
-   installer before continuing.
-
-   ```bash
-   xcode-select --install
-   ```
-
-4. Install Node.js 22 or newer with npm and install stable Rust with cargo.
-   Restart Terminal if the Rust installer asks you to.
-
-   - [Node.js](https://nodejs.org/en/download)
-   - [Rust](https://rustup.rs/)
-   - [Tauri build prerequisites](https://v2.tauri.app/start/prerequisites/)
-
-5. Open Terminal in the extracted project root. One way is to type `cd `
-   with a trailing space, drag the extracted folder from Finder into
-   Terminal, and press Return. Check the tools and build:
-
-   ```bash
-   node --version
-   npm --version
-   cargo --version
-   cargo install tauri-cli --version '^2' --locked
-   cd showcase/tauri
-   (cd sidecar && npm ci && npm test) && bash build.sh
-   ```
-
-6. When the build finishes, use the bundle path printed by Tauri. Open the
-   `.dmg` or copy `Jarvis.app` to **Applications**, then open Jarvis.
-   The included installer scripts target this repository. They require a
-   compatible published release.
-
-## First launch
-
-1. Open the **Jarvis** icon in the Mac menu bar and follow the setup guide.
-2. Connect a supported model when prompted if you want chat or AI features.
-   Enter any API key inside the app. Choose a vision-capable model for
-   timetable picture import.
-3. Enable the permissions for the features you use. Voice input uses
-   Microphone access, screen questions use screen recording access, and
-   controlling other apps uses Accessibility access.
-4. When the setup reaches **Second brain**, choose **Use an existing
-   folder** only if you already have a personal notes workspace. Select
-   its root folder, such as your personal `College-Brain` folder. If
-   you're starting fresh, choose the setup option to create a workspace.
-   The subject Library has its own folder and is available from the panel.
-
 ## Try the Library
 
-1. Open the menu-bar panel and choose **Library**.
+1. Open the panel and choose **Library**.
 2. Enter a subject such as **RF Engineering** and choose **Create**.
 3. Select the subject and choose **Add files**. Select one or more
    PowerPoint presentations (`.ppt` or `.pptx`), PDFs, Word documents, spreadsheets, Markdown files,
@@ -112,7 +165,7 @@ No desktop installer has been published for Study Desk yet. You can build this e
    Open the saved `.txt` file in your text editor to make further edits.
 5. Search by filename inside the subject. Click a result to open it
    in the default app on your computer.
-6. Choose **Open folder** to manage or back up the files in Finder.
+6. Choose **Open folder** to manage or back up the files in Finder or File Explorer.
    Choose **Refresh** after editing the folder outside Jarvis.
 
 ## Import a timetable
@@ -145,6 +198,8 @@ No desktop installer has been published for Study Desk yet. You can build this e
 
 ## Where your data goes
 
+Live calls send microphone audio to Gemini. Screen questions can share screenshots and window text with your chosen provider. Leave **General → Allow file edits and commands** off unless you need those actions.
+
 The Library copies files to `~/Jarvis/Library/<subject>/`. Back up that
 folder to keep your materials. Adding a file to Library stores it locally.
 Search matches filenames. CSV parsing runs locally. Picture transcription
@@ -155,12 +210,12 @@ timetable entries can be included in Jarvis chat context. See [Privacy](PRIVACY.
 
 | If this happens | Try this |
 | --- | --- |
-| GitHub only shows ZIP and TAR files | Follow **Download and build from source** or check for a published `.dmg` under Releases. |
-| The app opens without a large window | Look for the Jarvis icon in the menu bar. |
+| GitHub only shows ZIP and TAR files | Follow the [Mac](#install-on-mac) or [Windows](#install-on-windows) build instructions above. |
+| The app opens without a large window | Look in the Mac menu bar or the Windows system tray. |
 | A PowerPoint file won't open | Install or select an app that can open that presentation format. |
 | A timetable picture won't read | Check the selected model supports image input, or enter or import CSV rows. |
 | Library files were renamed or moved in Finder | Open the subject again or select **Refresh**. |
-| A build fails | Open a GitHub issue with your macOS version, processor, release tag or commit, and the first relevant error. Remove keys and personal file details. |
+| A build fails | Open a GitHub issue with your operating system version, processor, release tag or commit, and the first relevant error. Remove keys and personal file details. |
 
 ## Assistant settings
 
