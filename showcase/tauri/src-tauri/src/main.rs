@@ -325,7 +325,9 @@ fn to_sidekick_buddy(app: &AppHandle, msg: &Value) {
 }
 
 #[tauri::command]
-fn sidecar_send(app: AppHandle, msg: Value) {
+fn sidecar_send(app: AppHandle, window: WebviewWindow, msg: Value) {
+    if matches!(msg.get("type").and_then(Value::as_str), Some("companion" | "study"))
+        && window.label() != PANEL_LABEL { return; }
     to_sidecar(&app, &msg);
 }
 
@@ -1828,6 +1830,8 @@ fn handle_sidecar(app: &AppHandle, msg: Value) {
                 to_voice(app, &json!({ "cmd": "mute", "on": mute }));
                 let sound = msg.get("sound").and_then(Value::as_bool).unwrap_or(true);
                 to_voice(app, &json!({ "cmd": "sound", "on": sound }));
+                #[cfg(target_os = "macos")]
+                to_voice(app, &json!({ "cmd": "private_speech", "on": msg.get("privateSpeech").and_then(Value::as_bool).unwrap_or(false) }));
                 let wake = msg.get("wake").and_then(Value::as_bool).unwrap_or(false);
                 to_voice(app, &json!({ "cmd": "wake", "on": wake }));
                 let name = msg.get("wakeName").and_then(Value::as_str).unwrap_or("");

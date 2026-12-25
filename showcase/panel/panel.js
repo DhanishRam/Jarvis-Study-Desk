@@ -784,7 +784,7 @@
     // Gemini can speak with the key the AI already has (the Model page), until the voice gets one of its own.
     const shared = tts === 'gemini' && hasKey && !!state.geminiShared;
     return [
-      state.os === 'mac' && group('Voice mode', 'How I talk with you.', null,
+      state.os === 'mac' && (!state.companion?.mode || state.companion.mode === 'off') && group('Voice mode', 'How I talk with you.', null,
         picks('Voice mode', [['classic', 'Classic'], ['live', 'Live']], state.voiceMode ?? 'classic', (x) => act(`voicemode_${x}`), 'voicemode',
           { classic: 'I listen, think, then speak, one sentence at a time.', live: 'A hands-free Gemini Live call: talk over me any time.' })),
       group('Spoken replies', 'Hear me as well as read me.', null,
@@ -1181,11 +1181,14 @@
     invoke('sidecar_send', {msg}).catch(() => practice.reply({...msg,message:'Could not reach Jarvis.'}));
   }, review.record);
   const library = subjectLibrary(TAURI, practice);
-  const PANES = { study: () => [desk], library: () => [library], review: () => [review], home, memory, abilities: abilitiesPage, model: modelPage, appearance: appearancePage, speaking: speakingPage, listening: listeningPage, shortcuts: shortcutsPage, general: generalPage, secondbrain: secondBrainPage, whatsnew: whatsNewPage };
+  const companion = companionPage(msg => {
+    if (TAURI) invoke('sidecar_send',{msg}).catch(()=>note('Could not reach Jarvis.',true));
+  }, !TAURI, () => show('listening'));
+  const PANES = { study: () => [desk], library: () => [library], review: () => [review], companion: () => [companion], home, memory, abilities: abilitiesPage, model: modelPage, appearance: appearancePage, speaking: speakingPage, listening: listeningPage, shortcuts: shortcutsPage, general: generalPage, secondbrain: secondBrainPage, whatsnew: whatsNewPage };
   // focusKey: what to focus after (a data-k, or an element id); otherwise whatever had focus keeps it.
   function render(focusKey, animate = false) {
     if (!state) return;
-    if (['study','library','review'].includes(tab) && render.tab === tab && !animate) { head(); return; }
+    if (['study','library','review','companion'].includes(tab) && render.tab === tab && !animate) { head(); return; }
     const active = document.activeElement;
     // Never rebuild under someone typing a key: catch up when they leave the field.
     if (!focusKey && !animate && active?.tagName === 'INPUT' && active.closest('.pane')) { deferred = true; return; }
@@ -1338,12 +1341,14 @@
     if (m.kind === 'state') {
       const first = !state; state = m.state;
       desk.update(state);
+      companion.configure(state.companion);
       if (tab === 'review') review.refresh();
       if (ui.arm && !document.querySelector(`[data-k="${CSS.escape(ui.arm)}"]`)) ui.arm = null;
       render(null, first);
       if (m.state.tab) show(m.state.tab, true); // opened for a reason (asked with nothing signed in: the Model page)
     }
     else if (m.kind === 'note') note(m.text, m.bad, m.copy);
+    else if (m.kind === 'companion') companion.reply(m);
     else if (m.kind === 'study') (m.action === 'practice' ? practice : desk).reply(m);
     else if (m.kind === 'brain') onBrain(m);
     else if (m.kind === 'copied' && m.which === 'problem') note(m.ok ? 'Copied the error details. Paste them into your report.' : "Couldn't copy the error details. Try Save diagnostics.", !m.ok);
@@ -1365,7 +1370,7 @@
     const atHour = h => new Date(new Date(at).setHours(h, 0, 0, 0)).getTime();
     const CLAUDE_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
     const s = {
-      version: '0.3.1', os: /Win/.test(navigator.platform) ? 'win' : /Linux/.test(navigator.platform) ? 'linux' : 'mac',
+      version: '0.4.0', os: /Win/.test(navigator.platform) ? 'win' : /Linux/.test(navigator.platform) ? 'linux' : 'mac',
       status: { state: 'ready', text: 'Ready' }, busy: false, canNew: true,
       model: { provider: 'anthropic', id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', providerLabel: 'Anthropic' },
       providers: [

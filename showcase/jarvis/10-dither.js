@@ -25,7 +25,12 @@
     create(env) {
       const { clamp, rand } = Jarvis;
       const S = (n) => Jarvis.sfx?.play(n);
-      const PAL = o.pal, L = PAL.length - 1;
+      let PAL = o.pal;
+      const L = PAL.length - 1;
+      const crimson = PAL.map((_, i) => {
+        const t = i / L;
+        return [Math.round(62 + 193 * Math.min(t*1.6,1)), Math.round(12 + 149*t*t), Math.round(22 + 98*t*t)];
+      });
       const { n: PN, t: PT } = PATTERNS[o.pattern ?? 'bayer4'], PM = PN - 1;
       // The dither pattern is pinned to the screen, or to the body while it follows the cursor (tox, toy: its cell),
       // so the shading doesn't crawl across it as it moves.
@@ -592,6 +597,7 @@
         ghost: () => !!plug?.ghost?.(),
         morph,
         get look() { return look; },
+        redOrb(on) { PAL = on ? crimson : o.pal; },
         setLook(l) { look = pickLook(l); jst.spin = 0; jst.tail = null; },
         resize(env) {
           lastEnv = env;

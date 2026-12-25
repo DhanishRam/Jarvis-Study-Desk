@@ -534,3 +534,16 @@ html, body { height: 100%; background: transparent; }
 .practice .result p { color:var(--ink); white-space:pre-wrap; font:15px/1.55 var(--display); }
 .practice .result strong { color:var(--accent); }
 .study #confirmClear { margin-top:10px; }
+
+.companion .compHead { display:flex; align-items:center; gap:20px; padding:20px; border:1px solid var(--line-hi); background:linear-gradient(115deg,#32233a,#1b263f); border-radius:16px; }
+.companion .orb { flex:none; width:50px; height:50px; border-radius:50%; background:radial-gradient(at 38% 29%,#fff6d7,#ffc379 40%,#854762); box-shadow:0 0 24px #ffbf7b55; }
+.companion .orb.red { background:radial-gradient(at 38% 29%,#fff1c9,#fb4a48 40%,#8a153a); box-shadow:0 0 24px #ff414155; }
+.companion p { color:var(--ink-3); }
+.companion pre { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; font:14px/1.55 system-ui; max-height:320px; overflow:auto; }
+.companion pre:empty { display:none; }
+.companion .inlineOption { display:flex; gap:10px; align-items:center; }
+.companion .inlineOption input { width:17px; height:17px; margin:0; accent-color:var(--accent); appearance:auto; }
+.companion select { width:100%; padding:10px; margin:8px 0; border-radius:10px; font:14px system-ui; background:var(--bg); color:var(--ink); border:1px solid var(--line-hi); }
+.companion .route { color:var(--accent); margin-top:8px; }
+.companion #approval { background:#422836; border:1px solid #f9a989; padding:14px; border-radius:14px; }
+.companion button { margin:3px 0; }

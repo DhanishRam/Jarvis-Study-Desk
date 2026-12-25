@@ -1,11 +1,10 @@
 [package]
 name = "jarvis"
-version = "0.3.1"
+version = "0.4.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "Jarvis Study Desk, a timetable, course library and desktop assistant"
 repository = "https://github.com/DhanishRam/Jarvis-Study-Desk"
-homepage = "https://github.com/DhanishRam/Jarvis-Study-Desk"
 
 [build-dependencies]
 tauri-build = { version = "=2.7.6", features = [] }

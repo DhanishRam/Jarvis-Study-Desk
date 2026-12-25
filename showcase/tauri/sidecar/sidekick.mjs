@@ -63,6 +63,8 @@ import { openAuth, accountKeys, fallbackModel, keyCards, keyKinds, seesImages, s
 import { OLLAMA, connectLocal, contextNote, downNote, forgetLocal, isSmallModel, newServer, noModelsNote, serverFor, serverList, syncLocal as syncServers, withWindow } from './local.mjs';
 import { activityLogs, buildReport, redact, reportDir, reportName, reveal, run, scrubConfig, tail } from './diagnostics.mjs';
 import { detailsText, explain } from './errors.mjs';
+import { companion } from './companion.mjs';
+import { localAnswer } from './desk-model.mjs';
 import { studyController } from './study.mjs';
 import StudyPlan from '../../panel/planner.js';
 import { aboutJarvis } from './about.mjs';
@@ -207,6 +209,7 @@ const weekFile = path.join(DATA_DIR, 'weekly-classes.json');
 const savedWeek = readJson(weekFile);
 let week = StudyPlan.validWeek(savedWeek) ? savedWeek : [];
 let config = { ...DEFAULTS };
+function companionOn() { return ['local','auto'].includes(config.companion?.mode); }
 let brainMigrated = false; // the old second brain setting was changed to today's shape (saved once saveConfig is there)
 let diagnosing = false; // a diagnostics file is being made (diagnostics.mjs)
 let shellInfo = null; // resolves the shell's reply to it: screens, tray, panel, helpers, permissions, microphones
@@ -396,7 +399,7 @@ const sendKeys = () => send({ type: 'keybinds', ...keys(), write: HOTKEYS_OK ? k
 const talkHow = () => (HOTKEYS_OK ? `Hold ${talkWords().replace('+', ' and ')}` : 'Press your talk shortcut');
 const talkHowLong = () => (HOTKEYS_OK ? `${talkHow()} while you talk` : 'Press your talk shortcut, talk, then press it again (or just pause)');
 const MAC = process.platform === 'darwin';
-if (!MAC) config.voiceMode = DEFAULT_VOICE_MODE;
+if (!MAC || companionOn()) config.voiceMode = DEFAULT_VOICE_MODE;
 // The capsule (notch.js in the overlay) on every desktop; its notch style only with a notched screen (macOS, notch_screen).
 // 'off' keeps me beside the cursor.
 let notchScreen = false;
@@ -831,7 +834,7 @@ function anim(name, args = {}) {
 // system prompt would re-bill the whole conversation every time memory changed; at the end, only the new message
 // is fresh. The live block is never saved.
 // How replies are written: for bubbles (text only), or for the ear (spoken with Fish Audio or Gemini, details on screen).
-const VOICE_ON = () => config.replies === 'voice' && speech.on;
+const VOICE_ON = () => !companionOn() && config.replies === 'voice' && speech.on;
 // VoiceStudio's engines would read voice cues out, so its prompt has no cue paragraph (and any cue left is removed).
 const replyStyle = () => (!VOICE_ON() ? TEXT_STYLE : tts().local ? VOICE_STYLE.replace(/^Your voice carries feeling:.*\n/m, '') : VOICE_STYLE);
 const TEXT_STYLE = `You talk through small speech bubbles, so keep replies short: one to three sentences unless asked for detail. Light markdown shows properly (**bold** for the key word, \`code\` for commands and file names, [links](https://…)), but skip headings and tables in a bubble, and never narrate actions like *waves*. One exception: when the answer is genuinely a list, steps or a breakdown, it shows on a card beside you instead of a bubble. Then start with a one-sentence answer, follow with 3 to 6 short points as "- " lines (one fact each, under 20 words), and if you used the web this turn, end with a line "Sources: " and the site names as [name](url) links. A quick fact from the web (a score, a date, the weather, who someone is) stays a short bubble, with no points and no sources. Markdown renders on the card (bold, \`code\`, links, headings, tables, code blocks), so use what helps, but no preamble. Everything else stays a short bubble with no "- " lines. Amounts, a comparison, a place, dates, a process and maths are drawn, not listed: for those use draw (see "Show, don't just tell") and write no "- " lines; so are the steps of a how-to in an app on their screen (a walkthrough). An emoji now and then is fine; the bubbles show them. `;
@@ -1402,6 +1405,7 @@ async function readyAgent() {
 // About to be asked (talk keys down, the ask bubble open): Claude Code starts now instead of after the words
 // arrive. Queued like a request, so it never swaps the agent under one that's running.
 function warmUp() {
+  if (companionOn()) return;
   running = running.then(async () => { if (!busy && !(await readyAgent())) agent?.warm?.(); }).catch(() => {});
 }
 // The front window, looked up when the talk keys are let go: the words take a moment more to arrive.
@@ -1457,6 +1461,13 @@ const liveCall = createLiveCall({
 // news: the agent ids this system turn passes on.
 const snoozeListenOn = () => VOICE_OK && !!config.voice && !!config.snoozeListen && voiceReady() && !intro;
 async function prompt(text, image = null, note = '', byVoice = false, news = null, listenAfter = false) {
+  if (companionOn() && !intro) {
+    if (news || text.startsWith('(System,')) { desk.started(news); return; }
+    busy = true; controller = new AbortController(); holdWake(true); menu();
+    try { await helper.ask(text,image?.data,controller.signal); }
+    finally { busy = false; controller = null; holdWake(false); menu(); }
+    return;
+  }
   // What they said, word for word, for the handoffs below (a heavy model, a background agent). System lines aren't theirs.
   turnWords = news || intro || String(text).startsWith('(') ? '' : String(text);
   nextMessageLearn(turnWords);
@@ -2341,7 +2352,7 @@ function panelState() {
     jobs: listJobs().map(jobRow),
     connections: mcp.status(),
     skills: listSkills().map((k) => ({ slug: k.slug, name: k.name, description: k.description, readonly: !!k.readonly })), learnSkills: config.learnSkills !== false,
-    week,
+    week, companion: helper.state(),
     commitments: openCommitments().map((c) => ({ id: c.id, text: c.text, due: c.due ?? null, when: c.due ? `${fmtWhen(c.due)}${c.repeat ? ` · repeats ${repeatLabel(c.repeat)}` : ''}` : '', overdue: !!(c.due && c.due < Date.now()), repeat: c.repeat ?? null })),
     look: config.look ?? DEFAULT_LOOK, looks: LOOKS.map(([id, label]) => [id, label]), name: lookName(),
     size: sizeNow(), sizes: SIZES,
@@ -2374,7 +2385,7 @@ let langInfo = null; // what the voice helper settled on for it: { id, engine, o
 // speech model (in Live the helper has no takes; its wake word opens a call, live_wake).
 const liveTalk = () => MAC && voiceModeOf(config) === 'live';
 const voiceConfig = () => {
-  send({ type: 'voice_config', enabled: VOICE_OK && (liveTalk() || (config.voice && voiceReady())), mute: config.muteWhileTalking !== false, sound: !!config.sound, wake: WAKE_OK && !!config.wakeWord, wakeName: config.wakeName || '', lang: MAC ? speechLangId() : 'auto', live: voiceModeOf(config) === 'live', ...(NEEDS_MODEL ? { model: MODEL_DIR } : {}) });
+  send({ type: 'voice_config', enabled: VOICE_OK && (liveTalk() || (config.voice && voiceReady())), privateSpeech: companionOn(), mute: config.muteWhileTalking !== false, sound: !!config.sound, wake: WAKE_OK && !!config.wakeWord, wakeName: config.wakeName || '', lang: MAC ? speechLangId() : 'auto', live: voiceModeOf(config) === 'live', ...(NEEDS_MODEL ? { model: MODEL_DIR } : {}) });
   // The native listening pill beside the cursor stays hidden while the notch capsule is where I appear.
   send({ type: 'pill', on: notchMode() === 'off' });
 };
@@ -2511,6 +2522,7 @@ function onWriteTap() {
 
 // The voice mode, from Settings or the Live error card's Switch to Classic. A switch hangs up an open call.
 function switchVoiceMode(mode) {
+  if (companionOn() && mode === 'live') return panelNote('Turn off Companion to use Gemini Live.', true);
   if (!MAC) mode = DEFAULT_VOICE_MODE;
   const was = voiceModeOf(config);
   if (!setVoiceMode(config, mode)) return;
@@ -2982,7 +2994,44 @@ async function onGuide(m) {
 }
 
 
+let pendingCompanion = {};
+function companionUpdate(data) {
+  if (panelOpen) send({type:'panel',msg:{kind:'companion',...data}});
+  else Object.assign(pendingCompanion,data);
+}
+const helper = companion({
+  config, secrets, openUrl, show: () => openPanel('companion'),
+  notify: text => say(text,'happy'),
+  update: companionUpdate,
+  async save() {
+    if (companionOn()) {
+      if (busy) interruptQuietly('companion mode');
+      liveCall.hangUp('switch'); speech.stop();
+      config.voiceMode = 'classic';
+    }
+    await saveConfig();
+    ui({kind:'red_orb',on:!!config.companion?.red});
+    voiceConfig(); menu();
+  },
+  async capture() {
+    const shot = await tools.find(t=>t.name==='take_screenshot').execute({target:'screen'},{toolCallId:'local-screen'});
+    return shot.content.find(v=>v.type==='image')?.data;
+  },
+  launch: target => tools.find(t=>t.name==='open').execute({target},{toolCallId:'local-open'}),
+  async remind(text,due) {
+    await addCommitment(text,due,'reminder');
+    scheduleReminders(); menu();
+    return 'Reminder set for '+fmtWhen(due)+' · '+text;
+  }
+});
+
 async function studyCompletion(system, parts) {
+  if (companionOn()) {
+    const content = await localAnswer(config.companion.model, parts.find(p=>p.type==='text').text, {
+      image:parts.find(p=>p.type==='image')?.data,system
+    });
+    return content.replace(/^```(?:csv|json)?\s*|\s*```$/gi,'');
+  }
   const { provider, model } = config;
   const credentials = await credsFor(provider, model);
   const reader = new Agent({
@@ -3014,9 +3063,15 @@ const studyRequest = studyController({
 createInterface({ input: process.stdin }).on('line', (line) => {
   let m;
   try { m = JSON.parse(line); } catch { return; }
-  if (m.type === 'study') studyRequest(m).catch(e => console.error('study', e));
+  if (m.type === 'companion') {
+    if (m.action === 'ask') {
+      if (companionOn() && typeof m.text === 'string' && m.text.trim()) enqueue(m.text.trim().slice(0,4000),{interrupt:true});
+      else panelNote('Save a Companion mode first.',true);
+    } else helper.handle(m).catch(()=>panelNote('Companion request failed.',true));
+  }
+  else if (m.type === 'study') studyRequest(m).catch(e => console.error('study', e));
   else if (m.type === 'menu') onMenu(m.id, m.via).catch((e) => console.error('menu', e));
-  else if (m.type === 'panel_open') { panelOpen = true; panelAt = Date.now(); logLine('panel_open', {}); if (VOICE_OK) send({ type: 'voice_mics' }); Promise.all([refreshAuth(), signedIn.get('local') && syncLocal(), tts().local && speech.checkLocal()]).catch(() => {}).finally(() => { panel(); refreshCatalogs(); }); refreshCodex(); }
+  else if (m.type === 'panel_open') { panelOpen = true; panelAt = Date.now(); if (Object.keys(pendingCompanion).length) { companionUpdate(pendingCompanion); pendingCompanion = {}; } logLine('panel_open', {}); if (VOICE_OK) send({ type: 'voice_mics' }); Promise.all([refreshAuth(), signedIn.get('local') && syncLocal(), tts().local && speech.checkLocal()]).catch(() => {}).finally(() => { panel(); refreshCatalogs(); }); refreshCodex(); }
   else if (m.type === 'diagnostics') { shellInfo?.(m); shellInfo = null; }
   else if (m.type === 'panel_closed') { panelOpen = false; logLine('panel_closed', { why: String(m.why ?? ''), ms: Date.now() - panelAt }); }
   else if (m.type === 'panel_key' && typeof m.provider === 'string' && typeof m.key === 'string') {
@@ -3035,6 +3090,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     notchUi();
     ui({ kind: 'size', size: sizeNow() });
     ui({ kind: 'look', look: config.look ?? DEFAULT_LOOK });
+    ui({kind:'red_orb',on:!!config.companion?.red});
     if (config.onboarded) ui({ kind: 'greet' });
     agents.sync();
   } else if (m.type?.startsWith('ob_') || m.type?.startsWith('chat_') || m.type === 'set_keys' || m.type === 'set_actions' || m.type === 'set_login' || m.type === 'keybind_error') onGuide(m).catch((e) => console.error('guide', e));
@@ -3143,7 +3199,7 @@ async function remindTick() {
   firedReminders = [...firedReminders.filter((f) => firedAt - f.at < 3600_000), ...due.map((c) => ({ id: c.id, at: firedAt }))].slice(-20);
   menu(); showList({ flash: due[0].id, seconds: 6 });
   const list = due.map((c) => `- ${c.id}: ${c.text}${c.due ? ` (was due ${fmtWhen(c.due)})` : ''}${c.next ? ` [repeating reminder: already moved on to ${fmtWhen(c.next)}, nothing to mark done]` : c.kind === 'reminder' ? ' [plain reminder: already cleared, nothing to mark done]' : ''}${c.repeat && !c.next ? ` [repeats ${repeatLabel(c.repeat)}${c.missed ? '; the last time went by without being done' : ''}]` : ''}`).join('\n');
-  if (signedIn.size && [...signedIn.values()].some(Boolean)) {
+  if (!companionOn() && signedIn.size && [...signedIn.values()].some(Boolean)) {
     enqueue(`(System, not ${userName}: these commitments are due now. Mention all due items. ${question ? 'Ask this completion question explicitly: ' + question + ' Wait for their answer before updating any task.' : 'Give a short reminder.'} Start with the [remind] tag, or [upset] if it's well overdue. If they answer "snooze", "in 10 minutes" or "move it to tomorrow", use snooze_reminder.)\n${list}`, { listenAfter: snoozeListenOn() });
   } else {
     ui({ kind: 'agent', e: { type: 'emote', action: 'remind' } });

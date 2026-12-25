@@ -21,8 +21,8 @@ fn build_swift_helper(name: &str) {
     std::fs::create_dir_all(&dir).expect("create binaries dir");
     let out = dir.join(format!("jarvis-{name}-{target}"));
     let status = Command::new("swiftc")
-        .args(["-O", "-swift-version", "5", "-target", &format!("{arch}-apple-macos11.0")])
-        // Newer than macOS 11: loaded only where it exists (used behind #available).
+        .args(["-O", "-swift-version", "5", "-target", &format!("{arch}-apple-macos13.5")])
+        // Optional frameworks: loaded only where it exists (used behind #available).
         .args(["-Xlinker", "-weak_framework", "-Xlinker", "ScreenCaptureKit", "-o"])
         .arg(&out)
         .args(sources(name))

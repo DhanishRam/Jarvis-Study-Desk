@@ -34,7 +34,7 @@ w.window.HTMLElement.prototype.getClientRects = () => [];
 w.window.HTMLElement.prototype.getBoundingClientRect = () => ({ top: 0, left: 0, width: 10, height: 10, right: 10, bottom: 10 });
 w.window.HTMLElement.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {} });
 const context = vm.createContext(page);
-for (const script of ['library.js', 'planner.js', 'study.js', 'review.js', 'practice.js', 'panel.js']) {
+for (const script of ['library.js', 'planner.js', 'study.js', 'review.js', 'practice.js', 'companion.js', 'panel.js']) {
   vm.runInContext(fs.readFileSync(new URL(script, ROOT), 'utf8'), context, { filename: script });
 }
 // The preview's sample state goes out on a timer: give it this computer's home folder first, as the sidecar does.

@@ -1,7 +1,7 @@
 // The panel can create subjects and notes, or copy documents chosen in a native dialog.
 // Only direct children of the dedicated library are addressed by the UI.
 use serde_json::{json, Value};
-use std::{fs, io::{self, Write}, path::{Path, PathBuf}, process::Command};
+use std::{fs, io::{self, Write}, path::Path, process::Command};
 use tauri::{Manager, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
@@ -121,7 +121,7 @@ mod tests {
     fn documents_stay_inside_the_subject() {
         assert!(document("Lecture 01.PPTX"));
         assert!(document("Reading.pdf"));
-        for name in ["../exam.pdf", "sub/notes.txt", "C:\notes.txt", ".hidden.pdf", "open.exe"] {
+        for name in ["../exam.pdf", "sub/notes.txt", r"C:\notes.txt", ".hidden.pdf", "open.exe"] {
             assert!(!document(name));
         }
     }

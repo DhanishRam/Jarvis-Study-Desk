@@ -1,6 +1,14 @@
 {
   "updates": [
     {
+      "version": "0.4.0",
+      "date": "2026-12-25",
+      "items": [
+        { "kind": "new", "title": "Offline Companion", "text": "Use Ollama for chat and screen questions. Choose optional cloud fallback routing." },
+        { "kind": "new", "title": "Inbox and calendar", "text": "Read recent mail, review drafts and check your upcoming events with Google." }
+      ]
+    },
+    {
       "version": "0.3.1",
       "date": "2026-12-25",
       "items": [
