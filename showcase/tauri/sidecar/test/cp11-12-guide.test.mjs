@@ -254,3 +254,13 @@ const FAKE_KEY = 'sk-cp12-GUIDE-0123456789abcdef';
   assert.equal(h.$('next').disabled, false);
 }
 console.log('cp11-12-guide: CP-11 onboarding flow and CP-12 pasted keys ok');
+
+for (const platform of ['win32','linux']) {
+  const guide = openGuide();
+  await tick();
+  guide.reply(state({step:3,platform,voiceMode:'live'}));
+  await tick();
+  assert.equal(guide.$('ai-version').querySelectorAll('button').length,1);
+  assert.match(guide.$('ai-version').textContent,/Classic/);
+  assert.equal(guide.$('providers').hidden,false);
+}

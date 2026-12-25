@@ -68,16 +68,17 @@ try {
     assert.equal(st.voiceMode, 'classic', 'CP-11: Classic until Live is picked');
     s.send({ type: 'ob_step', step: 3 });
     s.send({ type: 'ob_voicemode', mode: 'live' });
-    const live = await s.next((m) => isState(m) && m.msg.voiceMode === 'live', 'CP-11: Live pick echoed in state');
-    assert.equal(live.msg.voiceMode, 'live');
-    await saved((c) => c.onboardStep === 3 && c.voiceMode === 'live', 'CP-11: the step and the Live pick are saved as onboardStep and voiceMode');
+    const expectedMode = process.platform === 'darwin' ? 'live' : 'classic';
+    const live = await s.next((m) => isState(m) && m.msg.voiceMode === expectedMode, 'CP-11: Live pick echoed in state');
+    assert.equal(live.msg.voiceMode, expectedMode);
+    await saved((c) => c.onboardStep === 3 && c.voiceMode === expectedMode, 'CP-11: the step and the Live pick are saved as onboardStep and voiceMode');
     await s.stop();
 
     const again = start();
     await again.next((m) => m.type === 'onboarding', 'CP-11: setup reopens while unfinished');
     const back = await hello(again);
     assert.equal(back.step, 3, 'CP-11: a restart resumes at onboardStep');
-    assert.equal(back.voiceMode, 'live', 'CP-11: the Live pick survives a restart');
+    assert.equal(back.voiceMode, expectedMode, 'CP-11: the Live pick survives a restart');
     again.send({ type: 'ob_voicemode', mode: 'classic' });
     await again.next((m) => isState(m) && m.msg.voiceMode === 'classic', 'CP-11: back to Classic');
     again.send({ type: 'ob_done' });

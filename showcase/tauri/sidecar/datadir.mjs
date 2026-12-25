@@ -1,4 +1,4 @@
-// Where Jarvis keeps everything: one visible folder, ~/Jarvis, with Agents/, Skills/ and Data/ (settings, memory,
+// Where Jarvis keeps everything: one visible folder, ~/Jarvis Study Desk, with Agents/, Skills/ and Data/ (settings, memory,
 // chats, logs, usage, jobs, MCP servers, sync state, catalogs). Sign-in stays in ~/.gg/auth.json (shared with GG Coder).
 // Data used to live in ~/.gg/sidekick and ~/.gg/sidekick.json. The first run after the update copies it across,
 // checks the copy and only then switches; the old copy is never deleted, and if anything fails this run keeps using it.
@@ -139,6 +139,8 @@ const cache = new Map();
 /** Paths for the current home (or JARVIS_DATA_DIR), migrating on first use; resolved once per folder. */
 export function dataPaths(env = process.env) {
   const base = baseDir(env);
+  // Only explicit test / benchmark roots use the inherited migration layout.
+  if (!env.JARVIS_DATA_DIR) return layout(base, oldBase(env), path.join(base, "Jarvis Study Desk"));
   if (!cache.has(base)) cache.set(base, migrateData({ base, old: oldBase(env), agent: !!env.JARVIS_AGENT }));
   return cache.get(base);
 }

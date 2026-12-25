@@ -1,6 +1,6 @@
 'use strict';
 
-function subjectLibrary(invoke) {
+function subjectLibrary(invoke, practice) {
   const page = document.createElement('div');
   page.className = 'study library';
   page.innerHTML = `
@@ -14,7 +14,7 @@ function subjectLibrary(invoke) {
     <div class="shelves"></div>
     <section hidden>
       <header><h3></h3><button class="px btn ghost mini" id="subjectFolder">Open folder</button></header>
-      <p>Files are copied to this subject on your computer.</p>
+      <p>Files are copied locally. Study supports text PDFs, PPTX slides, TXT and Markdown. Export older PPT files as PPTX first.</p>
       <button class="px btn primary" id="addMaterials">Add files</button>
       <button class="px btn ghost" id="writeNote">New note</button>
       <form id="newNote" hidden>
@@ -33,6 +33,11 @@ function subjectLibrary(invoke) {
   const search = find('[type=search]');
   let subjects = [], selected = '', pending = false;
   const drafts = new Map();
+  let suggestion = '';
+  const folderName = course => course.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g,' ')
+    .trim().replace(/^\.+/, '').slice(0,80).replace(/[. ]+$/, '').trim() || 'Course';
+  find('#subjectTitle').oninput = () => { suggestion = ''; };
+  if (practice) find('section').append(practice);
 
   function drawFiles() {
     const list = find('.materials');
@@ -49,7 +54,17 @@ function subjectLibrary(invoke) {
       size.textContent = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : Math.ceil(file.size / 1024) + ' KB';
       button.append(type, document.createTextNode(file.name), size);
       button.onclick = () => run('open', file.name);
-      list.append(button);
+      const row = document.createElement('div');
+      row.className = 'reading';
+      row.append(button);
+      if (practice && /\.(pdf|pptx|txt|md)$/i.test(file.name)) {
+        const study = document.createElement('button');
+        study.textContent = 'Study';
+        study.setAttribute('aria-label', 'Study ' + file.name);
+        study.onclick = () => practice.open(selected, file.name);
+        row.append(study);
+      }
+      list.append(row);
     }
     if (!list.childElementCount) list.textContent = filter ? 'No matching files.' : 'Add lecture slides, readings or a note.';
   }
@@ -58,8 +73,9 @@ function subjectLibrary(invoke) {
     if (subject !== selected) {
       if (!note.hidden) drafts.set(selected, [find('#noteTitle').value, find('#noteBody').value]);
       selected = subject;
+      practice?.close();
       search.value = '';
-      note.reset();
+      note.reset?.();
       note.hidden = !drafts.has(selected);
       if (!note.hidden) [find('#noteTitle').value, find('#noteBody').value] = drafts.get(selected);
     }
@@ -88,12 +104,15 @@ function subjectLibrary(invoke) {
     if (pending) return;
     const title = find('#subjectTitle');
     const suggest = () => {
-      if (!title.value) title.value = course.slice(0, title.maxLength);
+      if (!title.value || title.value === suggestion) title.value = suggestion = folderName(course);
       title.focus();
     };
     if (!invoke) {
       if (course) suggest();
-      status.textContent = 'Open the installed desktop app to manage your files.';
+      status.textContent = 'Preview · Try the sample reading below. The installed app uses your files.';
+      subjects = [{name:'Signals and Systems',files:[{name:'Sampling theory.txt', size:182}]}];
+      if (action === 'list') select(subjects[0].name);
+      if (action === 'open') practice.open(selected, name);
       return;
     }
     pending = true;
@@ -111,14 +130,16 @@ function subjectLibrary(invoke) {
         status.textContent = result.added + ' files added.';
         if (result.skipped.length) status.textContent += ' Skipped duplicate or unavailable files — ' + result.skipped.join(', ');
       }
-      const match = course && subjects.find(s => s.name.toLowerCase() === course.toLowerCase());
+      const match = course && subjects.find(s => s.name.toLowerCase() === folderName(course).toLowerCase());
       if (course && !match) {
         select('');
         suggest();
         status.textContent = 'No subject named “' + course + '”. Create one or choose a subject below.';
       } else {
         select(match ? match.name : subjects.some(s => s.name === subject) ? subject : subjects[0]?.name || '');
-        if (match) { search.value = ''; drawFiles(); }
+        if (match) {
+          if (title.value === suggestion) title.value = suggestion = '';
+          search.value = ''; drawFiles(); }
       }
     } catch (error) {
       status.textContent = String(error);

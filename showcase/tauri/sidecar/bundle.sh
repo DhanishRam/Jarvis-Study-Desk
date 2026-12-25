@@ -18,6 +18,8 @@ WEB_EXT=(--external:@mozilla/readability --external:turndown --external:turndown
   --external:@huggingface/transformers --external:ogg-opus-decoder "${WEB_EXT[@]}" \
   --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" \
   --log-level=warning
+"$ES" reader.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/reader.mjs \
+  --external:unpdf --banner:js="import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" --log-level=warning
 # Each background agent runs in its own process (agents.mjs forks it from the same folder).
 "$ES" agentrun.mjs --bundle --platform=node --format=esm --target=node22 --outfile=dist/agentrun.mjs \
   --external:@huggingface/transformers --external:ogg-opus-decoder "${WEB_EXT[@]}" \
@@ -48,4 +50,5 @@ for (const name of process.argv.slice(2)) copy(name, process.cwd());
 EOF
 # The recorded beats (beats/make.mjs): the audio and its index, not the script.
 mkdir -p dist/beats && cp beats/index.json beats/*.pcm dist/beats/
+echo '{"app":"jarvis-study-desk"}' > dist/study-desk.json
 echo '{"type":"module"}' > dist/package.json

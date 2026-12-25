@@ -535,17 +535,7 @@ fn autostart_dir() -> Option<PathBuf> {
 }
 
 fn autostart_file() -> Option<PathBuf> {
-    Some(autostart_dir()?.join("jarvis.desktop"))
-}
-
-/// Before the rename the entry was roamies.desktop, starting the old roamies binary: it's replaced by jarvis.desktop
-/// (switched on only if the old one was, and only when there's no new one yet) and removed, so login never starts the
-/// old file. Returns whether the new entry should be written.
-fn replace_old_autostart(dir: &std::path::Path) -> bool {
-    let old = dir.join("roamies.desktop");
-    let Ok(entry) = std::fs::read_to_string(&old) else { return false };
-    let _ = std::fs::remove_file(&old);
-    autostart_on(&entry) && !dir.join("jarvis.desktop").exists()
+    Some(autostart_dir()?.join("jarvis-study-desk.desktop"))
 }
 
 /// Open at Login: an entry in ~/.config/autostart, which GNOME, KDE and the other XDG desktops all run. It starts
@@ -557,10 +547,6 @@ pub(crate) fn login_item(set: Option<bool>, installed: bool) -> (bool, bool) {
     if !installed {
         return (false, false);
     }
-    let set = match (set, autostart_dir().is_some_and(|d| replace_old_autostart(&d))) {
-        (None, true) => Some(true),
-        (set, _) => set,
-    };
     match set {
         Some(true) => {
             if let Some(dir) = file.parent() {
@@ -604,25 +590,6 @@ pub(crate) fn open_releases_page() {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_old_autostart_entry_is_replaced() {
-        let dir = std::env::temp_dir().join(format!("jarvis-autostart-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        assert!(!replace_old_autostart(&dir), "no old entry: nothing to do");
-        std::fs::write(dir.join("roamies.desktop"), "[Desktop Entry]\nExec=roamies\n").unwrap();
-        assert!(replace_old_autostart(&dir), "an old entry that was on: write the new one");
-        assert!(!dir.join("roamies.desktop").exists(), "and the old one is gone");
-        std::fs::write(dir.join("roamies.desktop"), "[Desktop Entry]\nExec=roamies\nHidden=true\n").unwrap();
-        assert!(!replace_old_autostart(&dir), "switched off stays off");
-        assert!(!dir.join("roamies.desktop").exists());
-        std::fs::write(dir.join("roamies.desktop"), "[Desktop Entry]\nExec=roamies\n").unwrap();
-        std::fs::write(dir.join("jarvis.desktop"), "[Desktop Entry]\nExec=jarvis\nHidden=true\n").unwrap();
-        assert!(!replace_old_autostart(&dir), "an existing new entry is kept as it is");
-        assert!(!dir.join("roamies.desktop").exists());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 
     #[test]
     fn the_overlay_is_unmanaged_on_cosmic_only() {

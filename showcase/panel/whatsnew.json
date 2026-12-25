@@ -1,9 +1,11 @@
 {
   "updates": [
     {
-      "version": null,
+      "version": "0.3.0",
       "date": "2026-12-25",
       "items": [
+        { "kind": "new", "title": "Practice from your notes", "text": "Ask questions and make quizzes or flashcards from a reading in Library." },
+        { "kind": "new", "title": "Exam planning", "text": "Plan study sessions around classes, exam dates and recent quiz results." },
         { "kind": "new", "title": "Weekly planner", "text": "See classes and check-ins together. Pick a class to go to its subject in Library." },
         { "kind": "new", "title": "Study windows", "text": "Find a 25-minute gap between classes and plan a check-in for the end of it." },
         { "kind": "improved", "title": "Study Desk navigation", "text": "Open Planner first and ask Jarvis from any page." }

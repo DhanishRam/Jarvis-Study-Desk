@@ -1,4 +1,4 @@
-// Sidekick storage: conversation sessions and the commitments memory, under ~/Jarvis/Data/ (datadir.mjs).
+// Sidekick storage: conversation sessions and the commitments memory, under ~/Jarvis Study Desk/Data/ (datadir.mjs).
 // Writes are atomic (temp file, fsync, rename) and serialised per file, files are private (0600),
 // and a file that fails to parse is kept aside as *.corrupt-<time> instead of being overwritten.
 import { dataPaths, jarvisDir } from './datadir.mjs';

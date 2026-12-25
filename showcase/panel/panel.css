@@ -514,3 +514,23 @@ html, body { height: 100%; background: transparent; }
   .tabs { overflow-x:auto; }
   .mhead { flex-wrap:wrap; }
 }
+
+.library .reading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.library .reading button + button { display:block; color:var(--accent); }
+.review form { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+.review form label { flex:1 1 144px; margin:0; }
+.review form input { margin-bottom:0; }
+.review p,.review small,.review header span,.review .progressList,.practice small { color:var(--ink-3); }
+.review h3 { margin-bottom:8px; }
+.reviewRow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 2px; border-bottom:1px solid var(--line-hi); }
+.reviewRow strong { color:var(--ink); font:600 14px/1.5 var(--display); }
+.reviewRow small { display:block; font:12px/1.6 var(--mono); }
+.reviewRow progress { width:25%; height:10px; accent-color:var(--accent); }
+.review #forget { margin-top:10px; }
+.practice { margin:14px 0; border-top:1px solid var(--line-hi); padding-top:16px; }
+.practice output:not(:empty) { position:static; display:block; margin-top:10px; }
+.practice .result { display:grid; gap:10px; margin-top:12px; user-select:text; -webkit-user-select:text; }
+.practice .result button { height:auto; white-space:normal; text-align:left; padding:10px; }
+.practice .result p { color:var(--ink); white-space:pre-wrap; font:15px/1.55 var(--display); }
+.practice .result strong { color:var(--accent); }
+.study #confirmClear { margin-top:10px; }

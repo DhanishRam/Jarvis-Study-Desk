@@ -1589,32 +1589,8 @@ fn log_stdio(name: &str) -> Stdio {
         .unwrap_or_else(Stdio::null)
 }
 
-/// The app's folder: ~/Jarvis. Before the rename it was ~/Roamies, which becomes ~/Jarvis the first time it's
-/// needed when there's no ~/Jarvis yet (datadir.mjs does the same, whichever runs first). If that rename fails, the
-/// old folder is used this run and the next one tries again.
-fn data_root(home: &std::path::Path) -> PathBuf {
-    let root = home.join("Jarvis");
-    let old = home.join("Roamies");
-    if root.exists() || !old.is_dir() {
-        return root;
-    }
-    match std::fs::rename(&old, &root) {
-        Ok(()) => root,
-        Err(e) => {
-            eprintln!("couldn't rename {} to {}: {e}", old.display(), root.display());
-            old
-        }
-    }
-}
-
-/// Where the app's own logs go: ~/Jarvis/Data/logs. Until the sidecar has moved old data out of ~/.gg (datadir.mjs),
-/// they stay in ~/.gg, so creating the new folder here never makes that move think it's already done.
 fn log_path(home: &std::path::Path, name: &str) -> Option<PathBuf> {
-    let data = data_root(home).join("Data");
-    let old = home.join(".gg");
-    if !data.exists() && (old.join("sidekick").exists() || old.join("sidekick.json").exists()) {
-        return Some(old.join(name));
-    }
+    let data = home.join("Jarvis Study Desk").join("Data");
     let logs = data.join("logs");
     std::fs::create_dir_all(&logs).ok()?;
     Some(logs.join(name))
@@ -1642,7 +1618,7 @@ fn login_item(app: &AppHandle, set: Option<bool>) {
     #[cfg(target_os = "macos")]
     let (supported, on, approval) = {
         use objc2_service_management::{SMAppService, SMAppServiceStatus};
-        let in_apps = exe_s.starts_with("/Applications/") || exe_s.contains("/Applications/Jarvis.app/");
+        let in_apps = exe_s.starts_with("/Applications/") || exe_s.contains("/Applications/Jarvis Study Desk.app/");
         if !objc2::available!(macos = 13.0) || !installed || !in_apps {
             (false, false, false)
         } else {
@@ -1668,19 +1644,13 @@ fn login_item(app: &AppHandle, set: Option<bool>) {
         if !installed {
             (false, false, false)
         } else {
-            let add = || { let v = format!("\"{}\"", exe.display()); reg(&["add", KEY, "/v", "Jarvis", "/t", "REG_SZ", "/d", &v, "/f"]) };
-            // Before the rename the entry was "Roamies", pointing at roamies.exe: it's replaced by "Jarvis" (this exe),
-            // so login never starts the old file.
-            if reg(&["query", KEY, "/v", "Roamies"]) {
-                reg(&["delete", KEY, "/v", "Roamies", "/f"]);
-                if set != Some(false) { add(); }
-            }
+            let add = || { let v = format!("\"{}\"", exe.display()); reg(&["add", KEY, "/v", "Jarvis Study Desk", "/t", "REG_SZ", "/d", &v, "/f"]) };
             match set {
                 Some(true) => { add(); }
-                Some(false) => { reg(&["delete", KEY, "/v", "Jarvis", "/f"]); }
+                Some(false) => { reg(&["delete", KEY, "/v", "Jarvis Study Desk", "/f"]); }
                 None => {}
             }
-            (true, reg(&["query", KEY, "/v", "Jarvis"]), false)
+            (true, reg(&["query", KEY, "/v", "Jarvis Study Desk"]), false)
         }
     };
     #[cfg(target_os = "linux")]
@@ -1952,7 +1922,7 @@ fn main() {
             let menu = Menu::with_items(app, &[&starting, &quit])?;
             // Left click opens the panel; right click shows the short menu.
             let mut tray = TrayIconBuilder::with_id("jarvis")
-                .tooltip("Jarvis")
+                .tooltip("Jarvis Study Desk")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, e| {
@@ -2059,36 +2029,13 @@ mod tests {
     }
 
     #[test]
-    fn app_logs_go_in_the_jarvis_data_folder_once_old_data_has_moved() {
-        let home = std::env::temp_dir().join(format!("jarvis-logpath-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&home);
-        std::fs::create_dir_all(home.join(".gg").join("sidekick")).unwrap();
-        assert_eq!(log_path(&home, "sidekick.log"), Some(home.join(".gg").join("sidekick.log")), "old data not moved yet");
-        assert!(!home.join("Jarvis").exists(), "and Data/ isn't created early");
-        std::fs::create_dir_all(home.join("Jarvis").join("Data")).unwrap();
-        let logs = home.join("Jarvis").join("Data").join("logs");
-        assert_eq!(log_path(&home, "sidekick.log"), Some(logs.join("sidekick.log")), "after the move");
-        assert!(logs.is_dir(), "the logs folder is made");
-        let fresh = home.join("fresh");
-        std::fs::create_dir_all(&fresh).unwrap();
-        assert_eq!(log_path(&fresh, "sidekick-voice.log"), Some(fresh.join("Jarvis").join("Data").join("logs").join("sidekick-voice.log")), "a fresh install");
-        let _ = std::fs::remove_dir_all(&home);
-    }
-
-    #[test]
-    fn the_old_roamies_folder_becomes_jarvis() {
-        let home = std::env::temp_dir().join(format!("jarvis-rename-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&home);
-        std::fs::create_dir_all(home.join("Roamies").join("Data").join("logs")).unwrap();
-        std::fs::write(home.join("Roamies").join("Data").join("settings.json"), "{}").unwrap();
-        let logs = home.join("Jarvis").join("Data").join("logs");
+    fn study_logs_never_move_another_installation() {
+        let home = std::env::temp_dir().join(format!("study-logpath-{}", std::process::id()));
+        let old = home.join("Roamies").join("Data");
+        std::fs::create_dir_all(&old).unwrap();
+        let logs = home.join("Jarvis Study Desk").join("Data").join("logs");
         assert_eq!(log_path(&home, "sidekick.log"), Some(logs.join("sidekick.log")));
-        assert!(home.join("Jarvis").join("Data").join("settings.json").is_file(), "its data came along");
-        assert!(!home.join("Roamies").exists(), "renamed, not copied");
-        // Both there (say, an older copy ran again): ~/Jarvis wins and the old one is left alone.
-        std::fs::create_dir_all(home.join("Roamies")).unwrap();
-        assert_eq!(data_root(&home), home.join("Jarvis"));
-        assert!(home.join("Roamies").exists());
-        let _ = std::fs::remove_dir_all(&home);
+        assert!(old.is_dir() && logs.is_dir() && !home.join("Jarvis").exists());
+        std::fs::remove_dir_all(home).unwrap();
     }
 }

@@ -366,7 +366,7 @@
   const ai = {
     busy: null, loginId: null, status: '', timer: null, mode: 'signin', key: null, keyBusy: null,
     version: null, // 'classic' | 'live' once picked here; until then the saved voice mode
-    ver: () => ai.version ?? (state?.voiceMode === 'live' ? 'live' : 'classic'),
+    ver: () => !isMac() ? 'classic' : ai.version ?? (state?.voiceMode === 'live' ? 'live' : 'classic'),
     // Live speaks with the Gemini key: its own voice key or the AI's Gemini key, either counts.
     geminiOn: () => !!state?.geminiKey || !!(state?.apikey ?? []).find((p) => p.id === 'gemini')?.connected,
     ready: () => (ai.ver() === 'live' ? ai.geminiOn() : !!state?.connected),
@@ -374,7 +374,7 @@
       const live = ai.ver() === 'live';
       if (live) ai.key = 'gemini';
       const kept = $('ai-version').contains(document.activeElement); // a re-render keeps keyboard focus on the pick
-      $('ai-version').replaceChildren(...[['classic', 'Classic', 'Type or talk, any AI you have'], ['live', 'Live', 'Talk out loud in real time, uses Gemini']].map(([id, name, sub]) => {
+      $('ai-version').replaceChildren(...[['classic', 'Classic', 'Type or talk, any AI you have'], ['live', 'Live', 'Talk out loud in real time, uses Gemini']].filter(([id]) => isMac() || id === 'classic').map(([id, name, sub]) => {
         const checked = ai.ver() === id;
         const b = el('button', { className: 'px prov', type: 'button', role: 'radio', tabIndex: checked ? 0 : -1 },
           el('span', { textContent: name }), led(checked ? 'on' : ''), el('small', { textContent: sub }));
@@ -439,6 +439,7 @@
       return b;
     },
     pickVersion(id) {
+      if (!isMac() && id === 'live') return;
       if (ai.version === id) return;
       ai.version = id; ai.mode = 'signin'; ai.key = id === 'live' ? 'gemini' : null;
       $('login-error').hidden = true;
@@ -496,7 +497,7 @@
     },
     enter() {
       ai.render();
-      setTimeout(() => at('ai') && quip(ai.ready() ? 'Already connected!' : 'Classic or Live?'), 700);
+      setTimeout(() => at('ai') && quip(ai.ready() ? 'Already connected!' : isMac() ? 'Classic or Live?' : 'Connect your AI'), 700);
       if (ai.ready()) setTimeout(() => at('ai') && act('hype'), 900);
       else poseFn = POSE.point(1.7, 0.05);
       aim($('ai-version'));
@@ -575,7 +576,7 @@
     on: () => state?.replies === 'voice' && replies.hasKey() && (state?.tts ?? 'fish') === replies.tts(),
     // Live (picked on the brain step) talks back itself in Gemini's voice: no Text or Voice pick, no service, no key
     // (Live already has its Gemini key), just which voice. It's saved as the Live voice (ob_livevoice).
-    live: () => state?.voiceMode === 'live',
+    live: () => isMac() && state?.voiceMode === 'live',
     ready: () => replies.live() || replies.mode() === 'text' || replies.on(),
     render() {
       if (replies.live()) return replies.renderLive();

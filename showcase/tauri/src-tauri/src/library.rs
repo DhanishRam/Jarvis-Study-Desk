@@ -64,13 +64,16 @@ fn open(path: &Path) -> Result<(), String> {
 #[tauri::command]
 pub async fn subject_library(window: WebviewWindow, action: String, subject: String, name: String, body: String) -> Result<Value, String> {
     if window.label() != super::PANEL_LABEL { return Err("Open Library from the panel.".into()); }
-    let root = window.path().home_dir().map_err(|e| e.to_string())?.join("Jarvis").join("Library");
+    let root = window.path().home_dir().map_err(|e| e.to_string())?.join("Jarvis Study Desk");
+    fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    directory(&root)?;
+    let root = root.join("Library");
     fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     directory(&root)?;
     let mut skipped = Vec::new();
     let mut added = 0;
     if action != "list" {
-        if !valid(&subject) { return Err("Use a subject name without path separators or special characters.".into()); }
+        if !valid(&subject) || subject.chars().count() > 80 { return Err("Use a subject name without path separators or special characters.".into()); }
         let folder = root.join(&subject);
         if action == "create" {
             fs::create_dir(folder).map_err(|e| e.to_string())?;
@@ -86,7 +89,7 @@ pub async fn subject_library(window: WebviewWindow, action: String, subject: Str
                     open(&path)?;
                 }
                 "note" => {
-                    if !valid(&name) || body.trim().is_empty() { return Err("Enter a valid title and note.".into()); }
+                    if !valid(&name) || name.chars().count() > 100 || body.len() > 1_000_000 || body.trim().is_empty() { return Err("Enter a valid title and note.".into()); }
                     save(&folder, &format!("{name}.txt"), body.as_bytes()).map_err(|e| e.to_string())?;
                 }
                 "import" => {

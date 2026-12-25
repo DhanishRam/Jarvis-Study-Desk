@@ -40,6 +40,12 @@ function studyPage(send, { openList, openCourse, complete }) {
       <p>Review the rows. Saving replaces your weekly schedule.</p>
       <button class="px btn primary" id="saveWeek">Save week</button>
       <button class="px btn ghost" id="resetWeek">Discard edits</button>
+      <button class="px btn ghost" id="clearWeek">Clear timetable</button>
+      <div id="confirmClear" hidden>
+        <p>Remove every class and discard timetable edits? Check-ins and Library files will stay.</p>
+        <button class="px btn primary" id="removeClasses">Remove all classes</button>
+        <button class="px btn ghost" id="keepClasses">Cancel</button>
+      </div>
     </details>
     <output role="status"></output>`;
 
@@ -198,10 +204,23 @@ function studyPage(send, { openList, openCourse, complete }) {
     report('Reading picture…');
     send({type:'study', action:'scan', revision, data:image.src.split(',')[1]});
   };
+  const clear = find('#clearWeek'), confirmClear = find('#confirmClear');
+  clear.onclick = () => {
+    confirmClear.hidden = false;
+    find('#keepClasses').focus();
+  };
+  find('#keepClasses').onclick = () => { confirmClear.hidden = true; clear.focus(); };
+  find('#removeClasses').onclick = () => {
+    confirmClear.hidden = true;
+    if (save.disabled) return;
+    save.disabled = clear.disabled = true;
+    send({type:'study', action:'clear', revision:++revision});
+  };
   save.onclick = () => {
+    confirmClear.hidden = true;
     try {
       const rows = parseWeek(editor.value);
-      save.disabled = true;
+      save.disabled = clear.disabled = true;
       send({type:'study', action:'week', rows, revision});
     } catch (error) { report(error.message); }
   };
@@ -220,8 +239,13 @@ function studyPage(send, { openList, openCourse, complete }) {
       if (m.revision !== revision) return report('Your newer edits were kept.');
       if (m.csv) { editor.value = m.csv; dirty = true; }
     }
-    if (m.action === 'week') {
-      save.disabled = false;
+    if (m.action === 'week' || m.action === 'clear') {
+      save.disabled = clear.disabled = false;
+      if (m.ok && m.action === 'clear' && revision === m.revision) {
+        saved = editor.value = find('[type=file]').value = '';
+        image.hidden = scan.hidden = true;
+        image.removeAttribute('src');
+      }
       if (m.ok && revision === m.revision) { dirty = false; find('details').open = false; find('.editWeek').focus(); }
     }
     if (m.action === 'tasks') {
@@ -243,6 +267,16 @@ function studyPage(send, { openList, openCourse, complete }) {
     saved = toCSV(rows);
     if (!dirty && !save.disabled && editor.value !== saved) editor.value = saved;
     draw();
+  };
+  page.plan = (subject, date, end) => {
+    if (!form.hidden && (tasks.value.trim() || when.value)) {
+      report('Finish or close the current check-in before planning a new one.');
+      return;
+    }
+    selected = new Date(date + 'T12:00');
+    draw();
+    tasks.value = 'Review ' + subject;
+    openForm(end);
   };
   page.refresh = draw;
   return page;
