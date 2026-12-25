@@ -1,7 +1,7 @@
 {
   "updates": [
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "date": "2026-12-25",
       "items": [
         { "kind": "new", "title": "Practice from your notes", "text": "Ask questions and make quizzes or flashcards from a reading in Library." },
