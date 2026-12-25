@@ -5,6 +5,7 @@
 // Every call still goes through safety.mjs (checkMcpServer to add, checkMcpCall to use) in tools.mjs.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { createConnection } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
@@ -37,6 +38,25 @@ export function toConfig(name, e = {}) {
 /** One line for a server's command or address, as the user would read it. */
 export const whereOf = (e) => (e.url ? e.url : [e.command, ...(e.args ?? [])].join(' '));
 
+// The client can mistake a connection error containing a port such as 54012
+// for an HTTP 401. Confirm that a local listener exists before offering OAuth.
+async function checkLocalChallenge(url, result) {
+  if (!url || !result?.requiresAuth) return result;
+  const { hostname, port, protocol } = new URL(url);
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) return result;
+  const listening = await new Promise(resolve => {
+    const socket = createConnection({
+      host: hostname === '[::1]' ? '::1' : hostname,
+      port: Number(port || (protocol === 'https:' ? 443 : 80))
+    });
+    const finish = ok => { socket.destroy(); resolve(ok); };
+    socket.setTimeout(3000, () => finish(false));
+    socket.once('error', () => finish(false));
+    socket.once('connect', () => finish(true));
+  });
+  return listening ? result : { ok: false, error: 'Local server unavailable.', requiresAuth: false };
+}
+
 // manager: gg's MCPClientManager (a fake in tests). secrets: { get, set, delete } from secrets.mjs.
 export function createMcp({ file = path.join(DIR, 'mcp.json'), secrets, manager = null, loadManager = defaultManager, paths = importPaths(), log = () => {} } = {}) {
   const live = new Map(); // name → { ok, tools, error, requiresAuth, needsKey }
@@ -64,7 +84,8 @@ export function createMcp({ file = path.join(DIR, 'mcp.json'), secrets, manager 
     if (entry.enabled === false) { live.delete(name); return null; }
     const { cfg, missing } = await resolved(name, entry);
     if (missing.length) { live.set(name, { ok: false, tools: [], needsKey: missing, error: `needs ${missing.join(', ')}` }); return live.get(name); }
-    const [r] = await m.connectAllDetailed([cfg]);
+    const [raw] = await m.connectAllDetailed([cfg]);
+    const r = await checkLocalChallenge(cfg.url, raw);
     live.set(name, { ok: !!r?.ok, tools: r?.tools ?? [], error: r?.error ?? null, requiresAuth: !!r?.requiresAuth });
     log('mcp_connect', { name, ok: !!r?.ok, tools: r?.toolCount ?? 0, error: r?.error ? String(r.error).slice(0, 160) : null });
     return live.get(name);
@@ -83,7 +104,7 @@ export function createMcp({ file = path.join(DIR, 'mcp.json'), secrets, manager 
     const v = checkMcpServer({ name, command, args, url });
     if (v.level === BLOCK) throw new Error(v.reason);
     const m = await getManager();
-    const r = await m.probe(toConfig(name, { command, args, url, env, headers }));
+    const r = await checkLocalChallenge(url, await m.probe(toConfig(name, { command, args, url, env, headers })));
     return { ok: !!r.ok, toolCount: r.toolCount ?? 0, error: r.error ?? null, requiresAuth: !!r.requiresAuth };
   }
 

@@ -41,7 +41,7 @@ export async function privateSpeech(text) {
 }
 
 export function intent(input, now = Date.now()) {
-  const text = input.trim().replace(/^(?:hey\s+)?jarvis[ ,:]+/i,'').replace(/[.?!]+$/,'').trim();
+  const text = input.trim().replace(/[’‘]/g,"'").replace(/^(?:hey\s+)?jarvis[ ,:]+/i,'').replace(/[.?!]+$/,'').trim();
   let m = text.match(/^(?:open|launch|start) ([\p{L}\p{N}][\p{L}\p{N} &+-]{0,60})$/iu);
   if (m) return {action:'launch',name:m[1]};
   m = text.match(/^(?:turn |set )?(?:the )?volume (up|down)$/i) || text.match(/^(?:turn )?(up|down) (?:the )?volume$/i)

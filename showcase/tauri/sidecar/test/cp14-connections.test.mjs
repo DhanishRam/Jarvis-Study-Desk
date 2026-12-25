@@ -101,7 +101,14 @@ const T = toolsOf(mcp);
 
   // A server that isn't answering: a plain error and nothing saved.
   const gone = await startFakeMcp();
+  // Force the same ambiguous client result on every OS, regardless of port.
+  const ambiguous = createMcp({ secrets, paths, manager: {
+    probe: async () => ({ ok: false, requiresAuth: true, error: 'Requires login.' })
+  } });
+  const probe = () => ambiguous.probe({ name: 'temporary', url: gone.url });
+  assert.equal((await probe()).requiresAuth, true);
   await gone.close();
+  assert.equal((await probe()).requiresAuth, false);
   answers = ['yes'];
   await assert.rejects(T.add_connection.execute({ name: 'down', url: gone.url }), /Couldn't connect to down: [^]*Nothing was saved/, 'CP-14 server down');
   assert.equal(mcp.has('down'), false);

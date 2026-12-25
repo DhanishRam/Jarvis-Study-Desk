@@ -3025,10 +3025,10 @@ const helper = companion({
   }
 });
 
-async function studyCompletion(system, parts) {
+async function studyCompletion(system, parts, format) {
   if (companionOn()) {
     const content = await localAnswer(config.companion.model, parts.find(p=>p.type==='text').text, {
-      image:parts.find(p=>p.type==='image')?.data,system
+      image:parts.find(p=>p.type==='image')?.data,system,format
     });
     return content.replace(/^```(?:csv|json)?\s*|\s*```$/gi,'');
   }

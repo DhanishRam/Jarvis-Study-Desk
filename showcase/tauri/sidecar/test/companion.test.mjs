@@ -9,6 +9,7 @@ assert.deepEqual(intent('Hey Jarvis, open Spotify.'),{action:'launch',name:'Spot
 assert.equal(intent('turn the volume down').action,'down');
 assert.equal(intent('Turn up the volume.').action,'up');
 assert.equal(intent("What's on my screen?").action,'screen');
+assert.equal(intent("What’s on my screen?").action,'screen');
 assert.equal(intent("What's next today?").action,'calendar');
 assert.equal(intent("don't shut down"),null);
 assert.equal(intent('open ../../something'),null);
@@ -35,6 +36,13 @@ urls.length=0;
 await routeQuestion(mode,'Describe my screen',{...opts,image:'data'});
 assert.ok(urls.every(u=>u.startsWith('http://127.0.0.1:11434/')));
 await assert.rejects(localAnswer(mode.model,'Question',{request:async()=>json({remote_host:'cloud'})}));
+await localAnswer('qwen3.5:4b','Test',{format:{type:'object'},request:async (url,opts)=>{
+  if (url.endsWith('show')) return json({capabilities:['thinking']});
+  const body = JSON.parse(opts.body);
+  assert.equal(body.think,false);
+  assert.deepEqual(body.format,{type:'object'});
+  return json({message:{content:'{}'}});
+}});
 const draft = {to:'friend@example.com',subject:'Study',body:'Ready?'};
 assert.throws(()=>emailBytes({...draft,to:'x@example.com\r\nBcc: other@example.com'}));
 assert.match(Buffer.from(emailBytes(draft),'base64url').toString(),/^To: friend@example.com/);
