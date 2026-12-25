@@ -7,7 +7,7 @@ Turn a lecture into a quiz, see which subjects need more practice, and schedule
 a study block between classes. Jarvis is still here for chat, voice, screen
 questions and reminders. Gemini Live conversations are available on Mac.
 
-**[Download v0.3.1](#installation) · [Watch the short demo](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-Study-Desk-demo.mp4) · [Set up voice](#first-launch) · [Explore the architecture](docs/architecture.md)**
+**[Download v0.4.2](#installation) · [Watch the short demo](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-Study-Desk-demo.mp4) · [Set up offline Jarvis](docs/companion.md) · [Set up voice](#first-launch) · [Explore the architecture](docs/architecture.md)**
 
 ![Study Desk preview with a class schedule, check-ins and a suggested study window](docs/planner.png)
 
@@ -16,6 +16,8 @@ questions and reminders. Gemini Live conversations are available on Mac.
 | Feature | Try it |
 | --- | --- |
 | Chat and voice | Choose **Ask Jarvis** to type. Use **Classic** for turn-by-turn voice or **Live** on Mac to talk hands-free. |
+| Offline Companion | Choose **Companion → On device** to ask Ollama, read the screen locally, launch apps and change volume. |
+| Inbox and calendar | Connect Google in **Companion**, review unread messages, draft replies and see today’s events. |
 | Screen help | Open **Assistant → Ask about an area**, select a diagram and ask “What does this graph show?” |
 | Desktop control | Ask Jarvis to open an app. For edits or app control, review the permissions in **General** first. |
 | Memory and reminders | Ask “Remember that I study physics” or “Remind me at 6 pm to review my lab notes.” Review saved items in **Memory**. |
@@ -29,12 +31,12 @@ Choose one installer. The desktop packages include the app runtime. Connecting a
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip | [Apple silicon DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-macos-arm64.dmg) |
-| Mac with an Intel processor | [Intel DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-macos-x64.dmg) |
-| Windows 10 or 11, x64 | [Windows installer](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-windows-x64-setup.exe) |
-| Linux x64, beta | [AppImage](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.AppImage) · [DEB](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.deb) · [RPM](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/Jarvis-linux-x64.rpm) |
+| Mac with an Apple chip | [Apple silicon DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-macos-arm64.dmg) |
+| Mac with an Intel processor | [Intel DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-macos-x64.dmg) |
+| Windows 10 or 11, x64 | [Windows installer](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-windows-x64-setup.exe) |
+| Linux x64, beta | [AppImage](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.AppImage) · [DEB](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.deb) · [RPM](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.rpm) |
 
-[See all files and release notes](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/tag/v0.3.1) · [SHA-256 checksums](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/SHA256SUMS)
+[See all files and release notes](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/tag/v0.4.2) · [SHA-256 checksums](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/SHA256SUMS)
 
 These builds have no verified publisher signature on Windows or Apple notarization on Mac.
 Your operating system may warn you. Download only from this repository and
@@ -69,7 +71,7 @@ If the tray is hidden, start Jarvis a second time to open its panel.
 
 ### Verify a download
 
-Compare the result below with the row for your filename in [SHA256SUMS](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.3.1/SHA256SUMS).
+Compare the result below with the row for your filename in [SHA256SUMS](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/SHA256SUMS).
 Run the command from your download folder, substituting your actual file name.
 A matching checksum confirms the file matches this release. It does not authenticate the publisher.
 
@@ -95,8 +97,7 @@ To bring your materials across, copy selected subject folders under `Library` an
 `Data/weekly-classes.json` into the matching new folders. Preserve any existing destination files.
 Start Study Desk again and reconnect any voice keys it requests. AI sign-ins may still be shared via GG Coder.
 
-**Try it before installing** · Download the source ZIP, extract it and open
-`showcase/panel/index.html`. Try **Library → Study → Quiz me**, then **Exam prep**.
+**Try it before installing** · Download and open the [interactive preview](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Study-Desk-Preview.html) or extract the source ZIP and open `showcase/panel/index.html`. Try **Library → Study → Quiz me**, then **Exam prep**.
 The browser demo uses a built-in example and resets on reload. Keep API keys out of the preview.
 
 ## First launch
@@ -108,7 +109,7 @@ The browser demo uses a built-in example and resets on reload. Keep API keys out
    **Screen recording** lets Jarvis see your screen. **Control apps** uses
    Accessibility to click or type. **Your files** requests folder access.
    You can review these under **System Settings → Privacy & Security**.
-3. At **Give me a brain**, choose **Classic** to connect a supported AI
+3. For offline use, skip the cloud account steps and follow [Set up Companion](#set-up-companion) after setup. Otherwise, at **Give me a brain**, choose **Classic** to connect a supported AI
    account or API key. For interruptible conversations on Mac, choose
    **Live** and follow the [Gemini steps](#set-up-gemini-live-on-mac).
 4. Choose a voice or text replies where offered, then check **Shortcuts**.
@@ -119,6 +120,17 @@ The browser demo uses a built-in example and resets on reload. Keep API keys out
    or set it up later. **Library** stores course materials separately.
 6. Choose **Done**. Open the menu-bar or tray icon to see **Planner**.
    To repeat setup, open **General → Help → Setup guide**.
+
+## Set up Companion
+
+1. [Install Ollama](https://ollama.com/download) and start it. Open the Jarvis tray or menu-bar icon and choose **Companion**.
+2. Select **On device · Ollama**, enter a local vision model such as `gemma3:4b` and select **Check model**. If needed, use **Download with Ollama** while online. Allow several GB of disk space.
+3. Select **Red orb palette** or **Speak Companion replies with a system voice** if desired. Choose **Save preferences**.
+4. Type “Remind me to call Sam in 20 minutes” or “What’s on my screen?” Check the result. Choose **Microphone** for voice settings.
+
+[Follow the full setup guide](docs/companion.md) for wake-word controls, local browser chat, optional NVIDIA or OmniRoute with automatic fallback, Gmail and Calendar. Companion requires a one-time confirmation before sending email or shutting down the computer. Choose **Standard assistant** and save to return to regular Jarvis tools.
+
+![On-device question answered in the Companion panel](docs/companion.png)
 
 ## Set up Gemini Live on Mac
 
@@ -173,7 +185,7 @@ check microphone access, your Gemini key and quota. Switch back to
 ## Study a reading
 
 1. Select **Study** beside a text PDF, PPTX, TXT or Markdown file under 20 MB. For a legacy `.ppt`, export a PPTX or PDF first. Scans need searchable text.
-2. Type a question and choose **Ask**, or choose **Flashcards** or **Quiz me**. Each request sends selected excerpts to the model configured under **Model**. It can use provider quota.
+2. Type a question and choose **Ask**, or choose **Flashcards** or **Quiz me**. Each request sends selected excerpts to the model configured under **Model** in Standard mode, or to local Ollama in either Companion mode. It can use provider quota.
 3. Reveal the answer or choose a quiz option. Expand the excerpt to check it. Answers can be wrong. Long readings are sampled and PowerPoint slide file numbers can differ from presentation order.
 
 ## Prepare for exams
@@ -216,7 +228,9 @@ Choose **Plan check-in** to review the time, then **Schedule check-in** to save 
 
 ## Where your data goes
 
-Live calls send microphone audio to Gemini. Screen questions can share screenshots and window text with your chosen provider. Leave **General → Allow file edits and commands** off unless you need those actions.
+In Companion, **On device** uses local Ollama. **Automatic** first sends ordinary questions to the selected cloud route. Screen images, readings and draft generation use local inference in both modes. Google features require network access.
+
+In Standard mode, Live calls send microphone audio to Gemini. Screen questions can share screenshots and window text with your chosen provider. Leave **General → Allow file edits and commands** off unless you need those actions.
 
 The Library copies files to `~/Jarvis Study Desk/Library/<subject>/`. Back up that
 folder to keep your materials. Adding a file to Library stores it locally.
@@ -251,7 +265,7 @@ Enter provider credentials through the desktop app.
 
 ## Uninstall
 
-1. Back up your Library and any notes you want to keep. In Exam prep, remove exam dates and choose **Clear results**. Disconnect provider accounts and remove saved voice keys through settings if desired. Shared sign-ins can affect other GG Coder apps.
+1. Back up your Library and any notes you want to keep. In Exam prep, remove exam dates and choose **Clear results**. In Companion, end browser sessions, disconnect Google and remove each saved cloud key. Disconnect provider accounts and remove saved voice keys through settings if desired. Shared sign-ins can affect other GG Coder apps.
 2. Turn off **Open at Login** and quit Jarvis from its menu. Remove **Jarvis Study Desk.app** on Mac, use **Installed apps** on Windows, or remove the package or AppImage on Linux.
 3. Only if you intend to erase local Study Desk files, remove `~/Jarvis Study Desk` (Windows `%USERPROFILE%\Jarvis Study Desk`). The webview profile, OS key store and Windows speech model cache are separate. See [Privacy](PRIVACY.md) for details.
 
@@ -333,6 +347,7 @@ build block with `cd showcase/tauri &&` and keep the remaining lines.
 | `showcase/panel/study.js` and `library.js` | Planner interactions, file browsing and subject notes |
 | `showcase/panel/practice.js` and `review.js` | Reading practice, progress and exam planning |
 | `showcase/tauri/sidecar/study.mjs`, `materials.mjs` and `reader.mjs` | Study requests, model response validation and file extraction |
+| `showcase/panel/companion.js`, `showcase/tauri/sidecar/companion.mjs` and `desk-*.mjs` | Companion settings, local model routing, browser chat, Google and device commands |
 | `showcase/jarvis/` and `showcase/onboarding/` | Desktop assistant, shared theme and setup guide |
 | `showcase/tauri/sidecar/` | Node agent, model integrations, storage and tests |
 | `showcase/tauri/src-tauri/` | Native windows, platform helpers and file dialogs |
@@ -342,7 +357,7 @@ See [Contributing](CONTRIBUTING.md) for build and test commands.
 ## Credits and license
 
 This project is based on [EricTechPro/Jarvis](https://github.com/EricTechPro/jarvis).
-Study Desk adds timetable import, task check-ins, a subject library, document practice and adaptive exam prep.
+Study Desk adds timetable import, task check-ins, a subject library, document practice, adaptive exam prep and the optional Companion mode.
 The 2026-12-25 revision adds a weekly planner, study window suggestions, links
 between classes and subjects, and a new interface for setup, the tray and desktop prompts. See [LICENSE](LICENSE),
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

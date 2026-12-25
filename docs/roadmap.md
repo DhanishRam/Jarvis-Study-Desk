@@ -1,6 +1,12 @@
 # Study Desk roadmap
 
-## Shipped in the 0.3 series
+## Included in the 0.4 series
+
+- Local model chat and image descriptions, system speech, a red orb and optional cloud routing with local fallback.
+- Local browser chat, reminders, app launching and volume controls.
+- Optional Google Calendar and Gmail with reviewed email sending and shutdown confirmation.
+
+## Included in the 0.3 series
 
 - Weekly timetable, class-to-subject navigation and confirmed schedule removal.
 - PDF, PPTX and note practice with source excerpts.

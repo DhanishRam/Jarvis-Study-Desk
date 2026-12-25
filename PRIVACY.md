@@ -11,6 +11,16 @@ data Jarvis handles and where it goes.
 - Practice history stays on your device. The app does not send study analytics to the developer.
 - Data leaves your computer only to services you choose to use, listed below.
 
+## Companion
+
+- **On device** sends general questions to Ollama at `127.0.0.1:11434`. Install and use a trusted local model. Downloads contact the model registry. Jarvis rejects cloud-tagged models and models that Ollama reports as remote.
+- **Automatic** tries NVIDIA or a local OmniRoute proxy first for ordinary questions. The provider can receive the text of a spoken or typed question, including any personal details in it. Your proxy settings determine its destination. A local retry cannot recall a cloud request.
+- In both modes, Companion routes screen images, reading practice, timetable picture transcription and email drafting to local Ollama. Keep private windows closed before requesting a screenshot. Companion uses local speech recognition and optional system speech. A spoken response or a visible desktop message can reveal private text, including mail excerpts, to people nearby.
+- Google sign-in requests Gmail read and send access and Calendar read access. The app retrieves up to five unread inbox messages and up to 20 events from the primary calendar for the rest of today. It displays plain text or snippets and uses the selected message to draft a reply. **Review before sending** creates a single-use approval that expires after 60 seconds. Approving the exact recipient, subject and body sends the message through Gmail.
+- The OS credential store holds Companion provider keys and Google authorization data. The model tag, routing preferences and connection indicators are saved in settings. End browser sessions, disconnect Google and remove saved provider keys from **Companion**. Revoke the grant in [Google Account](https://myaccount.google.com/connections) to remove access there too. Ollama manages its own model files.
+- **Open in browser** starts a local server on an ephemeral loopback port. Its link contains a session token. Keep it private. Browser chat uses Ollama without desktop commands or Google access. Stop it with **End session** or let it expire after one hour.
+- Other features, including existing integrations, sync, provider checks and services you start separately, can still use the network. Switching to **Standard assistant** restores the regular routing described below. [Companion setup and examples](docs/companion.md)
+
 ## What leaves your computer, and where it goes
 
 **The AI provider you sign in to** (Anthropic via Claude Code, OpenAI/ChatGPT, or a provider you add with an API
@@ -52,14 +62,14 @@ Each provider's own privacy policy applies to what is sent to it.
 
 ## Speech, microphone and screen
 
-- **macOS:** speech is turned into text on your Mac by Apple's on-device recognizer. On Macs where on-device
+- **macOS in Standard mode:** speech is turned into text on your Mac by Apple's on-device recognizer. On Macs where on-device
   recognition isn't available, Apple's recognizer may use Apple's servers, under Apple's terms.
 - **Windows and Linux:** speech is turned into text on your computer (Parakeet).
 - **Gemini Live on Mac** sends microphone audio to Google while the call is open. End the call with the talk shortcut or Esc. If you share a screen area, that image goes to Gemini.
 - In Classic push-to-talk mode the microphone is used while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
   until you press it again or pause).
-- **Wake word (macOS, off by default):** when you turn it on, the microphone stays open so Jarvis can hear
-  "Hey Jarvis", and macOS shows its microphone dot the whole time. That audio is turned into text only on your Mac
+- **Wake word (where supported, off by default):** when you turn it on, the microphone stays open so Jarvis can hear
+  "Hey Jarvis", and macOS shows its microphone dot the whole time. Wake detection runs locally
   (it never starts on a Mac that would need Apple's servers). Nothing is kept or sent anywhere until you say the phrase;
   the log notes only when it heard speech and how close that came to the phrase, never what was said.
 - **Memory sync (off by default):** if you choose a sync folder, Jarvis writes your reminders, commitments and

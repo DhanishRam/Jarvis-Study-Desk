@@ -50,6 +50,24 @@ flowchart LR
    Revealing a flashcard counts as a review. Neither action stores the full
    question or answer in the progress record.
 
+## Companion request flow
+
+The [panel](../showcase/panel/companion.js) sends preferences and actions to
+[Companion](../showcase/tauri/sidecar/companion.mjs). When enabled, it also handles
+Classic voice and text requests. The [command parser](../showcase/tauri/sidecar/desk-device.mjs)
+recognizes a limited set of phrases before model inference. Chat output cannot
+invoke commands. Email and shutdown need a single-use review ID checked by the
+sidecar against the stored action and a 60-second deadline.
+
+The [model router](../showcase/tauri/sidecar/desk-model.mjs) checks the Ollama tag
+and model metadata before chat. Automatic mode attempts cloud text chat with an
+18-second timeout. Study questions use a local JSON schema and the same validation
+as Standard. Screen images bypass cloud routing. The
+[Google integration](../showcase/tauri/sidecar/desk-google.mjs) uses desktop OAuth,
+a loopback callback with state and PKCE, and a refresh token in the credential store.
+[Browser chat](../showcase/tauri/sidecar/desk-browser.mjs) has a separate loopback
+server with host, origin and bearer-token checks, a one-hour lifetime and no tools.
+
 ## Scheduling
 
 [Planner](../showcase/panel/planner.js) validates weekday, time and text fields on
@@ -78,6 +96,7 @@ run the following from `showcase/tauri/sidecar`.
 node test/planner.test.mjs
 node test/study.test.mjs
 node test/study-ui.test.mjs
+node test/companion.test.mjs
 node test/cp14-connections.test.mjs
 ```
 
