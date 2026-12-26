@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # From showcase/tauri, check the actual release payloads without installing them.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Package check failed on line $LINENO ($BASH_COMMAND)" >&2' ERR
 bundle=$(realpath "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -11,23 +12,29 @@ rpm=("$bundle"/rpm/*.rpm)
 for count in "${#deb[@]}" "${#image[@]}" "${#rpm[@]}"; do
   [[ "$count" == 1 ]] || { echo "Expected one DEB, RPM and AppImage in $bundle" >&2; exit 1; }
 done
+echo 'Checking DEB metadata and contents'
 version=$(node -p "require('./src-tauri/tauri.conf.json').version")
 test "$(dpkg-deb -f "$deb" Version)" = "$version"
 test "$(dpkg-deb -f "$deb" Architecture)" = amd64
 dpkg-deb -x "$deb" "$tmp/deb"
+echo 'Checking RPM contents'
 test -s "$rpm"
 if command -v rpm2cpio >/dev/null && command -v cpio >/dev/null; then
   mkdir "$tmp/rpm"
-  (cd "$tmp/rpm" && rpm2cpio "$rpm" | cpio --quiet -id --no-absolute-filenames)
+  # Read the whole payload so the CPIO trailer cannot terminate the producer early.
+  rpm2cpio "$rpm" > "$tmp/package.cpio"
+  (cd "$tmp/rpm" && cpio --quiet -id --no-absolute-filenames < "$tmp/package.cpio")
 elif command -v bsdtar >/dev/null; then
   mkdir "$tmp/rpm"
   bsdtar xf "$rpm" -C "$tmp/rpm"
 else
   echo 'RPM contents require rpm2cpio and cpio or bsdtar. Verify separately before publishing.'
 fi
-(cd "$tmp" && "$image" --appimage-extract > /dev/null)
-for root in "$tmp/deb" "$tmp/squashfs-root" "$tmp/rpm"; do
-  test -d "$root" || continue
+check_payload() {
+  local root=$1
+  echo "Checking runtime in $(basename "$root")"
+  test -d "$root"
+  ls -l "$root/usr/bin"/jarvis*
   bindir="$root/usr/bin"
   test -x "$bindir/jarvis"
   test -x "$bindir/jarvis-node"
@@ -37,16 +44,34 @@ for root in "$tmp/deb" "$tmp/squashfs-root" "$tmp/rpm"; do
   cmp "$script" sidecar/dist/sidekick.mjs
   test -s "$(dirname "$script")/reader.mjs"
   test -s "$(dirname "$script")/node_modules/unpdf/package.json"
-  timeout 20 "$bindir/jarvis-voice" --devices | grep '"devices"'
+  echo 'Checking packaged voice helper and Node runtime'
+  timeout 20 "$bindir/jarvis-voice" --devices > "$tmp/devices.json"
+  node -e 'if (require(process.argv[1]).type !== "devices") process.exit(1)' "$tmp/devices.json"
   timeout 60 node sidecar/test/study-bundle.mjs "$script" "$bindir/jarvis-node"
   echo "Verified $(basename "$root") payload"
-done
+}
+
+check_payload "$tmp/deb"
+if test -d "$tmp/rpm"; then check_payload "$tmp/rpm"; fi
+echo 'Extracting AppImage'
+if ! (cd "$tmp" && "$image" --appimage-extract >"$tmp/extract.log" 2>&1); then
+  tail -15 "$tmp/extract.log"
+  # Use an independent squashfs reader if the embedded runtime fails.
+  offset=$("$image" --appimage-offset)
+  [[ "$offset" =~ ^[0-9]+$ ]]
+  unsquashfs -no-progress -offset "$offset" -d "$tmp/unpacked" "$image"
+  root="$tmp/unpacked"
+else
+  root="$tmp/squashfs-root"
+fi
+test -x "$root/AppRun"
+check_payload "$root"
 
 # On a machine with Xvfb, also boot the real AppImage launcher on a private display.
 if command -v dbus-run-session >/dev/null && command -v xvfb-run >/dev/null && command -v xauth >/dev/null; then
   cat >"$tmp/boot.sh" <<'BOOT'
 set -eu
-export HOME="$1/home" JARVIS_DATA_DIR="$1/data" APPDIR="$1/squashfs-root" APPIMAGE="$2"
+export HOME="$1/home" JARVIS_DATA_DIR="$1/data" APPDIR="$3" APPIMAGE="$2"
 mkdir -p "$HOME" "$JARVIS_DATA_DIR"
 echo '{"onboarded":true,"setupVersion":2,"voice":false}' > "$JARVIS_DATA_DIR/sidekick.json"
 "$APPDIR/AppRun" > "$1/app.log" 2>&1 &
@@ -65,7 +90,7 @@ done
 tail -30 "$1/app.log"
 exit 1
 BOOT
-  dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash "$tmp/boot.sh" "$tmp" "$image"
+  dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash "$tmp/boot.sh" "$tmp" "$image" "$root"
 else
   echo 'Display check skipped. Install Xvfb, xauth and dbus-run-session to test the AppImage launcher.'
 fi
