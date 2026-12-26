@@ -1656,6 +1656,17 @@ if args.contains("--test-livemic") {
 if args.contains("--test-mics") {
     var bad = 0
     func check(_ name: String, _ ok: Bool) { print("\(ok ? "ok" : "FAIL") \(name)"); if !ok { bad += 1 } }
+    let meter = InputMeter()
+    let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+    let sample = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 128)!
+    check("no frames are distinct from silence", meter.report() == "no-data")
+    sample.frameLength = 128
+    for i in 0..<128 { sample.floatChannelData![0][i] = 0 }
+    meter.read(sample)
+    check("silent input", meter.report() == "quiet")
+    for i in 0..<128 { sample.floatChannelData![0][i] = i % 2 == 0 ? -0.1 : 0.1 }
+    meter.read(sample)
+    check("audible input", meter.report() == "signal")
     check("a picked mic is the only one tried", InputDevice.tries(picked: 7, current: 3, builtIn: 4) == [7])
     check("automatic: the system's choice, then the default by name, then the built-in", InputDevice.tries(picked: nil, current: 3, builtIn: 4) == [nil, 3, 4])
     check("the default is the built-in: tried once by name", InputDevice.tries(picked: nil, current: 4, builtIn: 4) == [nil, 4])
@@ -1713,6 +1724,48 @@ if let i = args.firstIndex(of: "--wake-file"), i + 1 < args.count {
     r.end()
     DispatchQueue.main.asyncAfter(deadline: .now() + 60) { report() }
     dispatchMain()
+}
+// A separate short-lived process measures input without starting a recognizer.
+final class InputMeter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var peak: Float = -1
+    func read(_ buffer: AVAudioPCMBuffer) {
+        guard let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
+        var energy: Float = 0
+        for i in 0..<Int(buffer.frameLength) { energy += channel[i] * channel[i] }
+        let rms = sqrt(energy / Float(buffer.frameLength))
+        lock.lock()
+        peak = max(peak, rms)
+        lock.unlock()
+    }
+    func report() -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        if peak < 0 { return "no-data" }
+        return peak < 0.002 ? "quiet" : "signal"
+    }
+}
+
+func inputCheck(_ uid: String) -> String {
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { return "permission" }
+    InputDevice.chosen = uid.isEmpty ? nil : uid
+    if !uid.isEmpty && InputDevice.picked() == nil { return "missing" }
+    guard let device = InputDevice.picked() ?? InputDevice.current() else { return "missing" }
+    let engine = AVAudioEngine()
+    let input = engine.inputNode
+    guard InputDevice.use(device, on: input) else { return "unavailable" }
+    let format = input.outputFormat(forBus: 0)
+    guard format.channelCount > 0 && format.sampleRate > 0 else { return "unavailable" }
+    let meter = InputMeter()
+    input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in meter.read(buffer) }
+    defer { input.removeTap(onBus: 0); engine.stop() }
+    do { try engine.start() } catch { return "unavailable" }
+    Thread.sleep(forTimeInterval: 3)
+    return meter.report()
+}
+if args[1...].first == "--check-input" {
+    emit(["result": inputCheck(args.count > 2 ? args[2] : "")])
+    exit(0)
 }
 if args.contains("--perms") { emit(permStatus()); exit(0) }
 if let i = args.firstIndex(of: "--request"), i + 1 < args.count {

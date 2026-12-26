@@ -54,11 +54,18 @@ pub struct Sink {
     channels: usize,
     mono: Vec<f32>,
     out: Vec<f32>,
+    meter_only: bool,
 }
 
 impl Sink {
     pub fn new(buf: Arc<Mutex<Vec<f32>>>, tx: Sender<Ev>) -> Self {
-        Sink { buf, tx, resampler: None, channels: 1, mono: Vec::new(), out: Vec::new() }
+        Sink { buf, tx, resampler: None, channels: 1, mono: Vec::new(), out: Vec::new(), meter_only: false }
+    }
+
+    pub fn meter(tx: Sender<Ev>) -> Self {
+        let mut sink = Self::new(Arc::new(Mutex::new(Vec::new())), tx);
+        sink.meter_only = true;
+        sink
     }
 
     fn start(&mut self, rate: u32, channels: usize) {
@@ -77,6 +84,10 @@ impl Sink {
         let rms = (self.mono.iter().map(|s| s * s).sum::<f32>() / self.mono.len() as f32).sqrt();
         // Same scale as the Mac helper: about -55 dB is silence, -15 dB is loud speech.
         let level = ((20.0 * rms.max(1e-7).log10() as f64 + 55.0) / 40.0).clamp(0.0, 1.0);
+        if self.meter_only {
+            let _ = self.tx.send(Ev::Level(level));
+            return;
+        }
         self.out.clear();
         if let Some(r) = self.resampler.as_mut() {
             r.push(&self.mono, &mut self.out);
@@ -284,7 +295,11 @@ pub fn open_mic(mut sink: Sink) -> Result<Source, MicError> {
     // The picked mic while it's plugged in, else the default.
     let host = cpal::default_host();
     let chosen = CHOSEN.lock().unwrap().clone();
+    let require_picked = sink.meter_only && chosen.is_some();
     let picked = chosen.and_then(|want| host.input_devices().ok()?.find(|d| name_of(d).as_deref() == Some(want.as_str())));
+    if require_picked && picked.is_none() {
+        return Err(MicError::new("missing", "selected input unavailable"));
+    }
     let dev = picked.or_else(|| host.default_input_device()).ok_or_else(|| MicError::new("missing", "no default input device"))?;
     let supported = dev.default_input_config().map_err(open_failed)?;
     sink.start(supported.sample_rate(), supported.channels() as usize);
@@ -320,6 +335,18 @@ pub fn open_mic(_sink: Sink) -> Result<Source, MicError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meter_reports_input_without_buffering_a_take() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut sink = Sink::meter(tx);
+        sink.start(48000, 1);
+        sink.feed(&[0.0; 480]);
+        assert!(matches!(rx.recv().unwrap(), Ev::Level(v) if v == 0.0));
+        sink.feed(&[0.1; 480]);
+        assert!(matches!(rx.recv().unwrap(), Ev::Level(v) if v > 0.5));
+        assert!(sink.buf.lock().unwrap().is_empty());
+    }
 
     #[test]
     fn resamples_48k_to_16k_in_any_chunking() {

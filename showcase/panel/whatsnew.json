@@ -1,6 +1,14 @@
 {
   "updates": [
     {
+      "version": "0.5.0",
+      "date": "2026-12-26",
+      "items": [
+        { "kind": "new", "title": "Check your microphone", "text": "Test the selected input in Companion without saving audio or transcribing it." },
+        { "kind": "improved", "title": "Read-only Google setup", "text": "Check Gmail and Calendar access and choose whether to allow reviewed email sends." }
+      ]
+    },
+    {
       "version": "0.4.2",
       "date": "2026-12-25",
       "items": [

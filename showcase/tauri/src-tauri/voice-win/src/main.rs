@@ -876,8 +876,32 @@ fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
 }
 
+fn check_input(id: Option<String>) -> &'static str {
+    if !keys::mic_allowed() { return "permission"; }
+    *audio::CHOSEN.lock().unwrap() = id.filter(|s| !s.is_empty());
+    let (tx, rx) = mpsc::channel();
+    let _stream = match audio::open_mic(Sink::meter(tx)) {
+        Ok(stream) => stream,
+        Err(e) => return e.reason,
+    };
+    let start = Instant::now();
+    let mut peak: f64 = -1.0;
+    while let Some(left) = Duration::from_secs(3).checked_sub(start.elapsed()) {
+        match rx.recv_timeout(left) {
+            Ok(Ev::Level(v)) => peak = peak.max(v),
+            Ok(Ev::AudioFailed(e)) => return e.reason,
+            _ => break,
+        }
+    }
+    if peak < 0.0 { "no-data" } else if peak < 0.025 { "quiet" } else { "signal" }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--check-input") {
+        emit(json!({"result":check_input(args.get(2).cloned())}));
+        return;
+    }
     if args.iter().any(|a| a == "--perms") {
         emit(json!({ "type": "perms", "mic": if keys::mic_allowed() { "granted" } else { "denied" }, "input": audio::has_input() }));
         return;

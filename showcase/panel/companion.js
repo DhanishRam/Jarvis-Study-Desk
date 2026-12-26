@@ -1,11 +1,16 @@
 'use strict';
 
-function companionPage(send, preview, listen) {
+function companionPage(send, preview, listen, checkInput) {
   const page = document.createElement('div');
   page.className = 'study companion';
   page.innerHTML = `
     <header><h2>Companion</h2><button class="px btn ghost mini" id="micSetup">Microphone</button></header>
     <section class="compHead"><div class="orb"></div><div><h3>Jarvis</h3><p id="compMode"></p></div></section>
+    <details id="inputTest"><summary>Test microphone</summary>
+      <p>Speak for three seconds. This check measures the selected input locally and discards the audio. Pause wake listening or a Live call first.</p>
+      <button class="px btn ghost" id="checkInput">Start 3-second check</button>
+      <p id="inputResult" role="status"></p>
+    </details>
     <div id="approval" hidden><h3></h3><pre></pre><button class="px btn primary"></button>
       <button class="px btn ghost">Cancel</button></div>
     <form id="quick"><label>Ask Jarvis<input maxlength="4000" required placeholder="Remind me to call Sam at five"></label>
@@ -34,13 +39,17 @@ function companionPage(send, preview, listen) {
       <button class="px btn primary">Save preferences</button>
     </form>
     <details><summary>Google Calendar and Gmail</summary>
-      <p>Connecting gives access to Calendar, reading Gmail and sending reviewed messages. Use a Google desktop OAuth client. Never enter your Google password here.</p>
+      <p>Connect to read Gmail and Calendar. Sending is optional. Use a Google desktop OAuth client. Never enter your Google password here.</p>
       <form id="googleConnect">
         <label>Desktop client ID<input required autocomplete="off" maxlength="300"></label>
         <label>Desktop client secret<input required type="password" autocomplete="off" maxlength="512"></label>
+        <label class="inlineOption"><input id="allowSend" type="checkbox">Allow sending after I review each email</label>
         <button class="px btn primary">Sign in with Google</button>
       </form>
       <div id="googleReady" hidden>
+        <p id="googleMode"></p>
+        <button class="px btn ghost mini" id="googleCheck">Check Google access</button>
+        <p id="googleResult" role="status"></p>
         <button class="px btn ghost" id="agendaToday">Today’s events</button>
         <button class="px btn ghost" id="unreadMail">Unread mail</button>
         <button class="px btn ghost mini" id="disconnect">Disconnect</button>
@@ -79,12 +88,40 @@ function companionPage(send, preview, listen) {
     for (const option of cloud.options) option.selected = option.value === (settings.cloud || 'nvidia');
     $('#googleConnect').hidden = !!settings.google;
     $('#googleReady').hidden = !settings.google;
+    $('#googleMode').textContent = settings.allowSend === false
+      ? 'Read only · Reconnect to enable sending. You can still draft replies.'
+      : 'Read and send · You must approve each email.';
+    $('#compose form button').disabled = preview || (settings.google && settings.allowSend === false);
+    if (!settings.google) {
+      $('#googleResult').textContent = '';
+      $('#googleCheck').disabled = preview;
+    }
     $('#redOrb').checked = !!settings.red;
     $('#localSpeech').checked = !!settings.voice;
     $('.orb').classList.toggle('red',!!settings.red);
     cloudFields();
   };
   $('#micSetup').onclick = listen;
+  $('#checkInput').onclick = async () => {
+    const button = $('#checkInput'), result = $('#inputResult');
+    if (preview || button.disabled) return;
+    button.disabled = true;
+    result.textContent = 'Speak now…';
+    const tips = {
+      signal:'Sound detected. The input is working.',
+      quiet:'Input opened but was very quiet. Check mute, distance and input volume.',
+      permission:'Allow microphone access in system settings, then try again.',
+      missing:'Input missing. Choose an available microphone in Listening.',
+      'no-data':'No audio frames received. Reconnect the device or choose another input.'
+    };
+    try {
+      const outcome = await checkInput();
+      result.textContent = tips[outcome === 'blocked' ? 'permission' : outcome]
+        || 'Input unavailable. Close other audio apps and retry.';
+    } catch {
+      result.textContent = 'Could not start the test. Check the microphone and retry.';
+    } finally { button.disabled = false; }
+  };
   mode.onchange = () => { $('#cloudSetup').hidden = mode.value !== 'auto'; };
   cloud.onchange = cloudFields;
   $('#quick').onsubmit = event => { event.preventDefault(); ask($('#quick input').value); };
@@ -103,12 +140,17 @@ function companionPage(send, preview, listen) {
   $('#googleConnect').onsubmit = event => {
     event.preventDefault();
     const [id,secret] = event.target.elements;
-    action('google',{clientId:id.value,clientSecret:secret.value});
+    action('google',{clientId:id.value,clientSecret:secret.value,allowSend:$('#allowSend').checked});
     secret.value = '';
+  };
+  $('#googleCheck').onclick = () => {
+    $('#googleCheck').disabled = true;
+    $('#googleResult').textContent = 'Checking access without opening messages or events…';
+    action('googleCheck');
   };
   $('#agendaToday').onclick = () => ask('Check my calendar');
   $('#unreadMail').onclick = () => ask('Read my unread mail');
-  $('#disconnect').onclick = () => { action('disconnect'); $('#compose form').reset(); };
+  $('#disconnect').onclick = () => { action('disconnect'); $('#compose form').reset(); $('#googleConnect').reset(); };
   $('#compose form').onsubmit = event => {
     event.preventDefault();
     const [to,subject,body] = event.target.elements;
@@ -134,6 +176,12 @@ function companionPage(send, preview, listen) {
     if ('status' in msg) status.textContent = msg.status;
     if ('answer' in msg) { $('.answer').textContent = msg.answer; if (msg.answer) jump($('.answer')); }
     if (msg.inbox) drawMail(msg.inbox);
+    if (msg.googleCheck && settings.google) {
+      $('#googleCheck').disabled = false;
+      const {gmail,calendar} = msg.googleCheck;
+      $('#googleResult').textContent = 'Gmail '+(gmail?'connected':'unavailable')+' · Calendar '+
+        (calendar?'connected':'unavailable')+(gmail && calendar?'':'. Check the network, API settings and permissions, then reconnect.');
+    }
     if (msg.compose) {
       const [to,subject,body] = $('#compose form').elements;
       to.value = msg.compose.to; subject.value = msg.compose.subject; body.value = msg.compose.body;

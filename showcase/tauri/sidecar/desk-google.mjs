@@ -7,11 +7,14 @@ import {once} from 'node:events';
 const API = 'https://www.googleapis.com/';
 const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/';
 const TOKEN = 'https://oauth2.googleapis.com/token';
-const SCOPE = ['gmail.readonly','gmail.send','calendar.readonly'].map(s => API+'auth/'+s).join(' ');
+const scopesFor = allowSend => ['gmail.readonly','calendar.readonly',...(allowSend?['gmail.send']:[])]
+  .map(s => API+'auth/'+s);
 const secretName = 'desk-google';
 const random = () => randomBytes(32).toString('base64url');
 
-export async function authorize(clientId, clientSecret, openUrl, signal) {
+export async function authorize(clientId, clientSecret, openUrl, signal, allowSend = false, request = fetch) {
+  const scopes = scopesFor(allowSend);
+  signal.throwIfAborted();
   if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId) || !clientSecret || clientSecret.length > 512)
     throw Error('Invalid desktop client.');
   const state = random(), verifier = random();
@@ -23,11 +26,12 @@ export async function authorize(clientId, clientSecret, openUrl, signal) {
     const redirect_uri = 'http://'+host+'/';
     const auth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     auth.search = new URLSearchParams({
-      client_id:clientId, redirect_uri, response_type:'code', scope:SCOPE, state,
+      client_id:clientId, redirect_uri, response_type:'code', scope:scopes.join(' '), state,
       access_type:'offline',prompt:'consent',code_challenge_method:'S256',
       code_challenge:createHash('sha256').update(verifier).digest('base64url')
     });
     const code = await new Promise((resolve,reject) => {
+      signal.throwIfAborted();
       signal.addEventListener('abort',()=>reject(Error('Cancelled.')),{once:true});
       server.on('request',(req,res) => {
         res.setHeader('Content-Type','text/plain; charset=utf-8');
@@ -40,14 +44,14 @@ export async function authorize(clientId, clientSecret, openUrl, signal) {
         res.end('Return to Jarvis Study Desk to check the connection.');
         if (value) resolve(value); else reject(Error('Access declined.'));
       });
-      openUrl(auth.href);
+      Promise.resolve(openUrl(auth.href)).catch(reject);
     });
-    const response = await fetch(TOKEN,{method:'POST',redirect:'error',signal,
+    const response = await request(TOKEN,{method:'POST',redirect:'error',signal,
       body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,code,code_verifier:verifier,redirect_uri,grant_type:'authorization_code'})});
     const result = await response.json();
-    if (!response.ok || !result.refresh_token || !SCOPE.split(' ').every(s => result.scope?.split(' ').includes(s)))
+    if (!response.ok || !result.refresh_token || !scopes.every(s => result.scope?.split(' ').includes(s)))
       throw Error('Permissions incomplete.');
-    return JSON.stringify({client_id:clientId,client_secret:clientSecret,refresh_token:result.refresh_token});
+    return JSON.stringify({client_id:clientId,client_secret:clientSecret,refresh_token:result.refresh_token,allowSend});
   } finally { server.close(); server.closeAllConnections(); }
 }
 
@@ -67,19 +71,45 @@ export function emailBytes({to,subject,body}) {
 
 export function googleAccount(secrets, openUrl, request = fetch) {
   let current = null;
-  async function api(url, body) {
+  let lifetime = new AbortController();
+  let cached;
+  function reset() {
+    lifetime.abort();
+    lifetime = new AbortController();
+    cached = undefined;
+  }
+
+  async function accessToken(signal, sending) {
+    if (cached && cached.until > Date.now()) {
+      if (sending && !cached.allowSend) throw Error('Read-only access.');
+      return cached.access;
+    }
     const saved = JSON.parse(await secrets.get(secretName) || 'null');
     if (!saved) throw Error('No Google connection.');
-    const signal = AbortSignal.timeout(20000);
+    // Existing authorizations requested Gmail send access before read-only mode was added.
+    const {allowSend = true, ...credentials} = saved;
+    if (sending && !allowSend) throw Error('Read-only access.');
+    signal.throwIfAborted();
     const token = await request(TOKEN,{method:'POST',signal,redirect:'error',
-      body:new URLSearchParams({...saved,grant_type:'refresh_token'})});
-    const access = (await token.json()).access_token;
+      body:new URLSearchParams({...credentials,grant_type:'refresh_token'})});
+    const {access_token:access,expires_in} = await token.json();
     if (!token.ok || !access) throw Error('Authorize Google again.');
+    signal.throwIfAborted();
+    cached = {access, allowSend, until: Date.now()+Math.max(0,Math.min(3600,Number(expires_in)||0)-60)*1000};
+    return access;
+  }
+  async function api(url, body) {
+    const signal = AbortSignal.any([lifetime.signal,AbortSignal.timeout(20000)]);
+    const access = await accessToken(signal, !!body);
+    signal.throwIfAborted();
     const res = await request(url,{signal,redirect:'error',
       headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},
       ...(body ? {method:'POST',body:JSON.stringify(body)} : {})});
+    if (res.status === 401 && cached?.access === access) cached = undefined;
     if (!res.ok) throw Error('Google request failed.');
-    return res.json();
+    const result = await res.json();
+    signal.throwIfAborted();
+    return result;
   }
 
   async function message(id) {
@@ -98,15 +128,25 @@ export function googleAccount(secrets, openUrl, request = fetch) {
   }
 
   return {
-    async connect(id, secret) {
+    async connect(id, secret, allowSend = false) {
       current?.abort();
       const controller = current = new AbortController();
       const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(180000)]);
-      const value = await authorize(id,secret,openUrl,signal);
+      const value = await authorize(id,secret,openUrl,signal,allowSend,request);
       signal.throwIfAborted();
+      reset();
       await secrets.set(secretName,value);
     },
-    async disconnect() { current?.abort(); await secrets.delete(secretName); },
+    async disconnect() { current?.abort(); reset(); await secrets.delete(secretName); },
+    async check() {
+      // Restrict responses to metadata. No email address, subjects, dates or event titles.
+      const signal = lifetime.signal;
+      const gmail = await api(GMAIL+'profile?fields=historyId').catch(()=>null);
+      signal.throwIfAborted();
+      const calendar = await api(API+'calendar/v3/calendars/primary?fields=kind').catch(()=>null);
+      signal.throwIfAborted();
+      return {gmail:!!gmail?.historyId, calendar:calendar?.kind === 'calendar#calendar'};
+    },
     async unread() {
       const {messages=[]} = await api(GMAIL+'messages?labelIds=INBOX&labelIds=UNREAD&maxResults=5');
       return Promise.all(messages.map(m => message(m.id)));

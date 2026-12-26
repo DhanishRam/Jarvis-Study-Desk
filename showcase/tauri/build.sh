@@ -45,4 +45,21 @@ if [ "$(uname)" = "Darwin" ] && [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
 fi
 # ./build.sh release --target <triple> builds for one target (used by the release workflow).
 MODE="${1:-}"; [ $# -gt 0 ] && shift
-if [ "$MODE" = "dev" ]; then cargo build; else cargo tauri build ${TAURI_BUNDLES:+--bundles $TAURI_BUNDLES} "$@"; fi
+if [ "$MODE" = "dev" ]; then cargo build; exit 0; fi
+release="target/${TARGET:+$TARGET/}release"
+if [[ "$TRIPLE" == *-windows-* && -n "${JARVIS_WINDOWS_THUMBPRINT:-}" ]]; then
+  # Tauri/SignTool uses the certificate in the builder's Windows certificate store.
+  # Pass only the public thumbprint. Never put private key material in a config.
+  [[ "$JARVIS_WINDOWS_THUMBPRINT" =~ ^[a-fA-F0-9]{40}$ ]] || { echo 'Invalid certificate thumbprint' >&2; exit 1; }
+  config=$(node -e 'console.log(JSON.stringify({bundle:{windows:{
+    certificateThumbprint:process.env.JARVIS_WINDOWS_THUMBPRINT,digestAlgorithm:"sha256",
+    timestampUrl:"http://timestamp.digicert.com",tsp:true}}}))')
+  cargo tauri build ${TAURI_BUNDLES:+--bundles $TAURI_BUNDLES} "$@" --config "$config"
+  powershell.exe -NoProfile -NonInteractive -File ../check-windows-signature.ps1 -ReleaseDir "$release"
+else
+  cargo tauri build ${TAURI_BUNDLES:+--bundles $TAURI_BUNDLES} "$@"
+fi
+if [[ "$TRIPLE" == x86_64-unknown-linux-gnu && "${TAURI_BUNDLES:-}" == appimage,deb,rpm ]]; then
+  cd ..
+  bash check-linux-packages.sh "src-tauri/$release/bundle"
+fi

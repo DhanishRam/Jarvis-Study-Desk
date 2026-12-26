@@ -374,6 +374,34 @@ fn set_typing(app: AppHandle, window: WebviewWindow, on: bool) {
     let _ = &app;
 }
 
+/// Limit the test to one panel request. A stuck audio driver must not leave a live helper.
+#[tauri::command]
+async fn check_input(window: WebviewWindow, device: String) -> Result<String, String> {
+    static RUNNING: AtomicBool = AtomicBool::new(false);
+    if window.label() != PANEL_LABEL || device.len() > 1200 || device.contains('\0') {
+        return Err("Invalid input".into());
+    }
+    if RUNNING.swap(true, Ordering::AcqRel) { return Err("Already testing".into()); }
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let mut child = hide_console(&mut Command::new(voice_binary()?))
+            .args(["--check-input", &device]).stdin(Stdio::null())
+            .stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) if status.success() => break,
+                Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(50)),
+                _ => { let _ = child.kill(); let _ = child.wait(); return None; }
+            }
+        }
+        let out = child.wait_with_output().ok()?;
+        let report = serde_json::from_slice::<Value>(&out.stdout).ok()?;
+        report.get("result")?.as_str().map(String::from)
+    }).await;
+    RUNNING.store(false, Ordering::Release);
+    result.ok().flatten().ok_or_else(|| "Input unavailable".into())
+}
+
 /// Runs the voice helper in a one-shot permission mode and returns what it printed.
 fn helper_perms(args: &[&str]) -> Value {
     let Some(bin) = voice_binary() else { return json!({ "type": "perms", "unsupported": true }) };
@@ -1907,7 +1935,7 @@ fn main() {
         .manage(HighlightChord(Mutex::new(vec!["control".into(), "command".into()])))
         .manage(VoiceModel(Mutex::new(None)))
         .manage(PermGuide(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![buddy, ink_wait, set_hot, set_hit_rects, sidecar_send, set_typing, perm_status, perm_request, perm_guide, screen_check, open_settings, onboarding_finish, guide_close, panel_hide, library::subject_library, pick_folder, esc_watch, relaunch, focus_guide, guide_aside, drag_window])
+        .invoke_handler(tauri::generate_handler![buddy, ink_wait, set_hot, set_hit_rects, sidecar_send, set_typing, check_input, perm_status, perm_request, perm_guide, screen_check, open_settings, onboarding_finish, guide_close, panel_hide, library::subject_library, pick_folder, esc_watch, relaunch, focus_guide, guide_aside, drag_window])
         .on_menu_event(|app, e| match e.id.as_ref() {
             "quit" => app.exit(0),
             "restart" => spawn_sidecar(app),
