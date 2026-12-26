@@ -4,7 +4,18 @@ set -Eeuo pipefail
 trap 'echo "Package check failed on line $LINENO ($BASH_COMMAND)" >&2' ERR
 bundle=$(realpath "$1")
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+cleanup() {
+  # WebKit's child processes may finish cache writes just after the app exits.
+  local result=$?
+  trap - EXIT
+  for pause in 0 1 2 4; do
+    sleep "$pause"
+    if rm -rf -- "$tmp"; then exit "$result"; fi
+  done
+  echo "Could not remove the isolated package-test directory $tmp" >&2
+  exit 1
+}
+trap cleanup EXIT
 shopt -s nullglob
 deb=("$bundle"/deb/*.deb)
 image=("$bundle"/appimage/*.AppImage)
@@ -76,12 +87,22 @@ check_payload "$root"
 if command -v dbus-run-session >/dev/null && command -v xvfb-run >/dev/null && command -v xauth >/dev/null; then
   cat >"$tmp/boot.sh" <<'BOOT'
 set -eu
+export MESA_SHADER_CACHE_DISABLE=true
 export HOME="$1/home" JARVIS_DATA_DIR="$1/data" APPDIR="$3" APPIMAGE="$2"
 mkdir -p "$HOME" "$JARVIS_DATA_DIR"
 echo '{"onboarded":true,"setupVersion":2,"voice":false}' > "$JARVIS_DATA_DIR/sidekick.json"
 "$APPDIR/AppRun" > "$1/app.log" 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true' EXIT
+stop_app() {
+  kill "$pid" 2>/dev/null || true
+  for _ in $(seq 50); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
+trap stop_app EXIT
 for _ in $(seq 60); do
   sleep 1
   kill -0 "$pid" 2>/dev/null || break
