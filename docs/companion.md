@@ -27,8 +27,9 @@ If you already use a coding assistant with terminal access, you can paste this p
 
 1. In **Companion**, check **Red orb palette** and **Speak Companion replies with a system voice**, then save. The Jarvis appearance shows the palette most clearly.
 2. Choose **Microphone** to open **Listening**. Select your input and allow microphone access. On Mac also grant Speech Recognition. On Windows and Linux, finish downloading the speech model. Linux uses `espeak-ng` for speech and `pactl` for volume.
-3. Hold the talk keys shown in **Shortcuts**, say a question and release. The defaults are **Control + Option** on Mac and **Ctrl + Alt** on Windows. On Wayland follow the shortcut instructions inside the app.
-4. For hands-free use, turn on wake-word listening if available. Say “Hey Jarvis” followed by a command. If you changed the wake name, use that name after “Hey”. The microphone stays active while listening. Turn it off in **Listening** when you are finished.
+3. Pause wake listening and end any Live call. In **Companion → Test microphone**, choose **Start 3-second check** and speak. The result distinguishes sound, a quiet input, no incoming audio and unavailable devices. The test discards the audio and does not use speech recognition.
+4. Hold the talk keys shown in **Shortcuts**, say a question and release. The defaults are **Control + Option** on Mac and **Ctrl + Alt** on Windows. On Wayland follow the shortcut instructions inside the app.
+5. For hands-free use, turn on wake-word listening if available. Say “Hey Jarvis” followed by a command. If you changed the wake name, use that name after “Hey”. The microphone stays active while listening. Turn it off in **Listening** when you are finished.
 
 Companion uses local speech recognition and the installed system voice. If local recognition is unavailable, type a question. Switch to **Standard assistant** and save before enabling Gemini Live on Mac or using the regular agent and its full set of tools.
 
@@ -68,13 +69,16 @@ Automatic sends ordinary question text to the chosen route first. Local fallback
 This step is optional and needs internet. Use a Google account and project you control. Jarvis uses [Google desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app). Keep passwords, app passwords, tokens and keys out of chat.
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project. Under **APIs & Services → Library**, enable **Gmail API** and **Google Calendar API**.
-2. Configure the OAuth consent screen in **Google Auth Platform**. For an external project in testing, add your own Google address as a test user. Add the requested scopes for reading Gmail, sending mail and reading Calendar.
+2. Configure the OAuth consent screen in **Google Auth Platform**. For an external project in testing, add your own Google address as a test user. Add the scopes for reading Gmail and Calendar. Add the Gmail send scope only if you plan to send reviewed messages.
 3. Under **Clients**, create an OAuth client for **Desktop app**. Copy the client ID and client secret. A web client uses a different flow.
-4. Expand **Companion → Google Calendar and Gmail**. Paste the values into **Desktop client ID** and **Desktop client secret**. Click **Sign in with Google** and review the requested access in your browser. Approve only if you trust this setup. Return to Jarvis after sign-in.
-5. Choose **Today’s events** or **Unread mail**. The [calendar request](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) covers up to 20 events through local midnight. Gmail displays plain text where available, with a snippet for HTML-only mail. Attachments are excluded.
-6. Review a draft in **Draft an email**. Verify the recipient address, subject and complete message. Choose **Review before sending**, then **Yes, send email** only when ready. This [sends through Gmail](https://developers.google.com/workspace/gmail/api/guides/sending). A draft stays in the app before sending. It is not saved to Gmail Drafts.
+4. Expand **Companion → Google Calendar and Gmail**. Paste the values into **Desktop client ID** and **Desktop client secret**. Leave **Allow sending after I review each email** unchecked for read-only access. You can still draft replies locally. Click **Sign in with Google** and review the requested access in your browser. Approve only if you trust this setup. Return to Jarvis after sign-in.
+5. Choose **Check Google access**. Jarvis asks for the [Gmail history identifier](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/getProfile) and the [primary calendar resource type](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/get). It displays each service’s status without opening messages or events. A successful check confirms read access only.
+6. Choose **Today’s events** or **Unread mail**. The [calendar request](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) covers up to 20 events through local midnight. Gmail displays plain text where available, with a snippet for HTML-only mail. Attachments are excluded.
+7. If sending is enabled, review a draft in **Draft an email**. Verify the recipient address, subject and complete message. Choose **Review before sending**, then **Yes, send email** only when ready. This [sends through Gmail](https://developers.google.com/workspace/gmail/api/guides/sending). A draft stays in the app before sending. It is not saved to Gmail Drafts.
 
 **Email and shutdown approvals are single-use and expire after 60 seconds.** Use **Cancel** to dismiss the request. After editing a draft, review it again. Approval applies to the text shown on the confirmation.
+
+**Upgrading from 0.4.2?** Existing Google grants retain their original permissions. To reduce access, disconnect Jarvis, revoke the previous grant in Google Account and reconnect with sending unchecked. To enable sending later, disconnect and sign in again with the sending option checked.
 
 To remove local authorization, choose **Disconnect**. You can also revoke the app in [Google Account connections](https://myaccount.google.com/connections). Reconnect if Google expires the grant. If a managed account blocks the app, use only integrations permitted by your administrator.
 

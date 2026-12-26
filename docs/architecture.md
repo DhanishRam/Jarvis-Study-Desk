@@ -68,6 +68,8 @@ a loopback callback with state and PKCE, and a refresh token in the credential s
 [Browser chat](../showcase/tauri/sidecar/desk-browser.mjs) has a separate loopback
 server with host, origin and bearer-token checks, a one-hour lifetime and no tools.
 
+The panel can invoke `check_input` for an explicit microphone level check. The shell limits this to the panel window and one test at a time. A separate helper reads input for three seconds, returns a category and exits. A watchdog stops the helper if it stalls. On Google sign-in the user chooses whether to allow sending. The permission is checked again in the Google client before it can send. Disconnect aborts outstanding API requests and discards cached access tokens.
+
 ## Scheduling
 
 [Planner](../showcase/panel/planner.js) validates weekday, time and text fields on
@@ -97,6 +99,7 @@ node test/planner.test.mjs
 node test/study.test.mjs
 node test/study-ui.test.mjs
 node test/companion.test.mjs
+node test/companion-readiness.test.mjs
 node test/cp14-connections.test.mjs
 ```
 

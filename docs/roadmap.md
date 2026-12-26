@@ -1,5 +1,10 @@
 # Study Desk roadmap
 
+## Included in the 0.5 series
+
+- Three-second microphone check, per-service Google connectivity results and optional Gmail sending.
+- Linux package checks and optional Windows certificate-store signing for local release builds.
+
 ## Included in the 0.4 series
 
 - Local model chat and image descriptions, system speech, a red orb and optional cloud routing with local fallback.

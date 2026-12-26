@@ -1,6 +1,6 @@
 # Privacy
 
-Effective date: 25 December 2026
+Effective date: 26 December 2026
 
 Jarvis Study Desk builds on Jarvis by Eric Tech and Roamies by Ken Kai. This page says, in plain words, what
 data Jarvis handles and where it goes.
@@ -16,7 +16,9 @@ data Jarvis handles and where it goes.
 - **On device** sends general questions to Ollama at `127.0.0.1:11434`. Install and use a trusted local model. Downloads contact the model registry. Jarvis rejects cloud-tagged models and models that Ollama reports as remote.
 - **Automatic** tries NVIDIA or a local OmniRoute proxy first for ordinary questions. The provider can receive the text of a spoken or typed question, including any personal details in it. Your proxy settings determine its destination. A local retry cannot recall a cloud request.
 - In both modes, Companion routes screen images, reading practice, timetable picture transcription and email drafting to local Ollama. Keep private windows closed before requesting a screenshot. Companion uses local speech recognition and optional system speech. A spoken response or a visible desktop message can reveal private text, including mail excerpts, to people nearby.
-- Google sign-in requests Gmail read and send access and Calendar read access. The app retrieves up to five unread inbox messages and up to 20 events from the primary calendar for the rest of today. It displays plain text or snippets and uses the selected message to draft a reply. **Review before sending** creates a single-use approval that expires after 60 seconds. Approving the exact recipient, subject and body sends the message through Gmail.
+- **Test microphone** opens a three-second input check. It reports the signal level category and discards the audio. It does not start a recognizer or save audio files. Stop other listening sessions separately.
+- New Google connections request Gmail and Calendar read access. The extra Gmail send permission is opt-in. Existing connections keep their prior grants. To change them, disconnect, revoke the old grant in Google Account and reconnect. **Check Google access** reads a Gmail history identifier and calendar resource type. The panel only reports service availability. Short-lived access tokens are cached in memory and cleared on disconnect.
+- When you request inbox or calendar content, the app retrieves up to five unread inbox messages and up to 20 events from the primary calendar for the rest of today. It displays plain text or snippets and uses the selected message to draft a reply. **Review before sending** creates a single-use approval that expires after 60 seconds. Approving the exact recipient, subject and body sends the message through Gmail.
 - The OS credential store holds Companion provider keys and Google authorization data. The model tag, routing preferences and connection indicators are saved in settings. End browser sessions, disconnect Google and remove saved provider keys from **Companion**. Revoke the grant in [Google Account](https://myaccount.google.com/connections) to remove access there too. Ollama manages its own model files.
 - **Open in browser** starts a local server on an ephemeral loopback port. Its link contains a session token. Keep it private. Browser chat uses Ollama without desktop commands or Google access. Stop it with **End session** or let it expire after one hour.
 - Other features, including existing integrations, sync, provider checks and services you start separately, can still use the network. Switching to **Standard assistant** restores the regular routing described below. [Companion setup and examples](docs/companion.md)

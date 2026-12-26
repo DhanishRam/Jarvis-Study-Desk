@@ -7,9 +7,15 @@ Turn a lecture into a quiz, see which subjects need more practice, and schedule
 a study block between classes. Jarvis is still here for chat, voice, screen
 questions and reminders. Gemini Live conversations are available on Mac.
 
-**[Download v0.4.2](#installation) · [Watch the short demo](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-Study-Desk-demo.mp4) · [Set up offline Jarvis](docs/companion.md) · [Set up voice](#first-launch) · [Explore the architecture](docs/architecture.md)**
+**[Download v0.5.0](#installation) · [Watch the short demo](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-Study-Desk-demo.mp4) · [Set up offline Jarvis](docs/companion.md) · [Set up voice](#first-launch) · [Explore the architecture](docs/architecture.md)**
 
 ![Study Desk preview with a class schedule, check-ins and a suggested study window](docs/planner.png)
+
+## New in 0.5.0
+
+- Try **Companion → Test microphone** to check your input for three seconds. The test discards audio after measuring its level.
+- New Google connections start with read-only permissions. Use **Check Google access** to check each service without opening emails or calendar entries. Enable sending during sign-in only if needed.
+- Existing Google connections keep their previous permissions. [Change Google access](docs/companion.md#4-connect-gmail-and-calendar) to switch to read-only mode.
 
 ## What Jarvis can do
 
@@ -31,12 +37,12 @@ Choose one installer. The desktop packages include the app runtime. Connecting a
 
 | Your computer | Download |
 | --- | --- |
-| Mac with an Apple chip | [Apple silicon DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-macos-arm64.dmg) |
-| Mac with an Intel processor | [Intel DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-macos-x64.dmg) |
-| Windows 10 or 11, x64 | [Windows installer](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-windows-x64-setup.exe) |
-| Linux x64, beta | [AppImage](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.AppImage) · [DEB](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.deb) · [RPM](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Jarvis-linux-x64.rpm) |
+| Mac with an Apple chip | [Apple silicon DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-macos-arm64.dmg) |
+| Mac with an Intel processor | [Intel DMG](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-macos-x64.dmg) |
+| Windows 10 or 11, x64 | [Windows installer](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-windows-x64-setup.exe) |
+| Linux x64, beta | [AppImage](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-linux-x64.AppImage) · [DEB](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-linux-x64.deb) · [RPM](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Jarvis-linux-x64.rpm) |
 
-[See all files and release notes](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/tag/v0.4.2) · [SHA-256 checksums](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/SHA256SUMS)
+[See all files and release notes](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/tag/v0.5.0) · [SHA-256 checksums](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/SHA256SUMS)
 
 These builds have no verified publisher signature on Windows or Apple notarization on Mac.
 Your operating system may warn you. Download only from this repository and
@@ -71,7 +77,7 @@ If the tray is hidden, start Jarvis a second time to open its panel.
 
 ### Verify a download
 
-Compare the result below with the row for your filename in [SHA256SUMS](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/SHA256SUMS).
+Compare the result below with the row for your filename in [SHA256SUMS](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/SHA256SUMS).
 Run the command from your download folder, substituting your actual file name.
 A matching checksum confirms the file matches this release. It does not authenticate the publisher.
 
@@ -97,7 +103,7 @@ To bring your materials across, copy selected subject folders under `Library` an
 `Data/weekly-classes.json` into the matching new folders. Preserve any existing destination files.
 Start Study Desk again and reconnect any voice keys it requests. AI sign-ins may still be shared via GG Coder.
 
-**Try it before installing** · Download and open the [interactive preview](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.4.2/Study-Desk-Preview.html) or extract the source ZIP and open `showcase/panel/index.html`. Try **Library → Study → Quiz me**, then **Exam prep**.
+**Try it before installing** · Download and open the [interactive preview](https://github.com/DhanishRam/Jarvis-Study-Desk/releases/download/v0.5.0/Study-Desk-Preview.html) or extract the source ZIP and open `showcase/panel/index.html`. Try **Library → Study → Quiz me**, then **Exam prep**.
 The browser demo uses a built-in example and resets on reload. Keep API keys out of the preview.
 
 ## First launch
@@ -126,7 +132,7 @@ The browser demo uses a built-in example and resets on reload. Keep API keys out
 1. [Install Ollama](https://ollama.com/download) and start it. Open the Jarvis tray or menu-bar icon and choose **Companion**.
 2. Select **On device · Ollama**, enter a local vision model such as `gemma3:4b` and select **Check model**. If needed, use **Download with Ollama** while online. Allow several GB of disk space.
 3. Select **Red orb palette** or **Speak Companion replies with a system voice** if desired. Choose **Save preferences**.
-4. Type “Remind me to call Sam in 20 minutes” or “What’s on my screen?” Check the result. Choose **Microphone** for voice settings.
+4. Type “Remind me to call Sam in 20 minutes” or “What’s on my screen?” Check the result. Choose **Microphone** for voice settings, then **Test microphone** to check the selected input.
 
 [Follow the full setup guide](docs/companion.md) for wake-word controls, local browser chat, optional NVIDIA or OmniRoute with automatic fallback, Gmail and Calendar. Companion requires a one-time confirmation before sending email or shutting down the computer. Choose **Standard assistant** and save to return to regular Jarvis tools.
 
@@ -352,7 +358,7 @@ build block with `cd showcase/tauri &&` and keep the remaining lines.
 | `showcase/tauri/sidecar/` | Node agent, model integrations, storage and tests |
 | `showcase/tauri/src-tauri/` | Native windows, platform helpers and file dialogs |
 
-See [Contributing](CONTRIBUTING.md) for build and test commands.
+See [Contributing](CONTRIBUTING.md) for build and test commands and [release verification](docs/release-checks.md) for package tests and publisher signing.
 
 ## Credits and license
 
