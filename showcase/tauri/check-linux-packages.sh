@@ -19,19 +19,24 @@ test "$(dpkg-deb -f "$deb" Architecture)" = amd64
 dpkg-deb -x "$deb" "$tmp/deb"
 echo 'Checking RPM contents'
 test -s "$rpm"
-if command -v rpm2cpio >/dev/null && command -v cpio >/dev/null; then
-  mkdir "$tmp/rpm"
-  # Read the whole payload so the CPIO trailer cannot terminate the producer early.
+mkdir "$tmp/rpm"
+# Use libarchive to extract the complete RPM directly. On hosted Ubuntu get the
+# distro tool in a temporary directory. This does not install it on the host.
+if ! command -v bsdtar >/dev/null && [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-github-hosted}" == github-hosted ]]; then
+  (cd "$tmp" && apt-get download libarchive-tools && dpkg-deb -x libarchive-tools_*.deb tools)
+  export PATH="$tmp/tools/usr/bin:$PATH"
+fi
+if command -v bsdtar >/dev/null; then
+  bsdtar xf "$rpm" -C "$tmp/rpm"
+elif command -v rpm2cpio >/dev/null && command -v cpio >/dev/null; then
   rpm2cpio "$rpm" > "$tmp/package.cpio"
   (cd "$tmp/rpm" && cpio --quiet -id --no-absolute-filenames < "$tmp/package.cpio")
-elif command -v bsdtar >/dev/null; then
-  mkdir "$tmp/rpm"
-  bsdtar xf "$rpm" -C "$tmp/rpm"
 else
-  echo 'RPM contents require rpm2cpio and cpio or bsdtar. Verify separately before publishing.'
+  echo 'Install libarchive-tools or rpm2cpio and cpio for RPM verification.' >&2
+  exit 1
 fi
 check_payload() {
-  local root=$1
+  local root=$1 bindir script
   echo "Checking runtime in $(basename "$root")"
   test -d "$root"
   ls -l "$root/usr/bin"/jarvis*
@@ -52,7 +57,7 @@ check_payload() {
 }
 
 check_payload "$tmp/deb"
-if test -d "$tmp/rpm"; then check_payload "$tmp/rpm"; fi
+check_payload "$tmp/rpm"
 echo 'Extracting AppImage'
 if ! (cd "$tmp" && "$image" --appimage-extract >"$tmp/extract.log" 2>&1); then
   tail -15 "$tmp/extract.log"

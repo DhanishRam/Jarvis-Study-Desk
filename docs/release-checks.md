@@ -62,7 +62,7 @@ On an x86-64 Linux builder with the Tauri dependencies installed, run this from 
 TAURI_BUNDLES=appimage,deb,rpm bash build.sh release --target x86_64-unknown-linux-gnu
 ```
 
-The [package check](../showcase/tauri/check-linux-packages.sh) extracts the DEB and AppImage, checks packaged executables and document dependencies and runs the study test with the included Node runtime. Install `bsdtar` or both `rpm2cpio` and `cpio` to exercise the RPM payload too. With Xvfb, xauth and dbus-run-session available it starts the AppImage launcher under a virtual display. Check the log for skipped operations. Separately verify fresh installs, audio, screen capture, tray behaviour and removal on X11 and Wayland before promoting the beta.
+The [package check](../showcase/tauri/check-linux-packages.sh) extracts the DEB, RPM and AppImage, checks packaged executables and document dependencies and runs the study test with the included Node runtime. Install `bsdtar` (Ubuntu package `libarchive-tools`) to read RPMs. The hosted Ubuntu job downloads this tool to a temporary directory if missing. Other systems can also use `rpm2cpio` and `cpio` if compatible. With Xvfb, xauth and dbus-run-session available it starts the AppImage launcher under a virtual display. Check the log for skipped operations. Separately verify fresh installs, audio, screen capture, tray behaviour and removal on X11 and Wayland before promoting the beta.
 
 ## Publish and recover
 
